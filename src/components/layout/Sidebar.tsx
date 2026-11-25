@@ -293,17 +293,6 @@ const CUSTOMER_SUBMENU: MenuItem[] = [
   },
 ];
 
-// const LOYALTY_SUBMENU: MenuItem[] = [
-//   { label: "Dashboard", href: "/loyalty", icon: <FaStar className="w-4 h-4" />, category: "Loyalty", requireAuth: true },
-//   { label: "Periode Loyalty", href: "/loyalty/periods", icon: <FaCircle className="w-3 h-3" />, category: "Loyalty", requireAuth: true },
-//   { label: "Aturan Poin", href: "/loyalty/rules", icon: <FaCog className="w-4 h-4" />, category: "Loyalty", requireAuth: true },
-//   { label: "Kalkulasi Poin", href: "/loyalty/calculations", icon: <FaDatabase className="w-4 h-4" />, category: "Loyalty", requireAuth: true },
-//   { label: "Saldo Poin", href: "/loyalty/balances", icon: <FaCreditCard className="w-4 h-4" />, category: "Loyalty", requireAuth: true },
-//   { label: "Katalog Reward", href: "/loyalty/rewards", icon: <FaShoppingBag className="w-4 h-4" />, category: "Loyalty", requireAuth: true },
-//   { label: "Master Reward", href: "/loyalty/masters", icon: <FaTags className="w-4 h-4" />, category: "Loyalty", requireAuth: true },
-//   { label: "Penukaran Reward", href: "/loyalty/redemptions", icon: <FaGift className="w-4 h-4" />, category: "Loyalty", requireAuth: true },
-// ];
-
 // Export function to get all menu items for search functionality
 export function getAllMenuItems(): MenuItem[] {
   return [
@@ -312,7 +301,6 @@ export function getAllMenuItems(): MenuItem[] {
     ...MASTER_MENU,
     ...CATALOG_SUBMENU,
     ...CUSTOMER_SUBMENU,
-    // ...LOYALTY_SUBMENU,
     ...SECONDARY_MENU,
     ...ADMIN_MENU,
   ];
@@ -665,9 +653,6 @@ export default function Sidebar({ collapsed, setCollapsed }: SidebarProps) {
         {/* Logo section */}
         <div className="px-3 py-4 border-b border-gray-100">
           <div className="flex items-center gap-3">
-            {/* <div className="w-10 h-10 bg-gradient-to-br from-white-500 to-white-700 rounded-xl flex items-center justify-center flex-shrink-0">
-              <span className="text-white font-bold text-lg">E</span>
-            </div> */}
             <Image
               src="/images/ekaplus_icon.png"
               alt="alt"
@@ -752,14 +737,7 @@ export default function Sidebar({ collapsed, setCollapsed }: SidebarProps) {
                   CUSTOMER_SUBMENU,
                 )}
 
-                {/* <div className="my-3 border-t border-gray-100 mx-1" />
-
-                {renderSubmenuParent(
-                  "Loyalty",
-                  <FaStar className="w-5 h-5" />,
-                  "loyalty",
-                  LOYALTY_SUBMENU,
-                )} */}
+                <div className="my-3 border-t border-gray-100 mx-1" />
 
                 <div className="my-3 border-t border-gray-100 mx-1" />
 
