@@ -8,6 +8,8 @@ import { usePathname, useRouter } from "next/navigation";
 import { motion, AnimatePresence } from "framer-motion";
 import { useAuth } from "@/contexts/AuthContext";
 import { dispatchOpenLoginModal } from "@/lib/loginPrompt";
+import { isRewardsDemoMode } from "@/config/rewardsBenefits";
+import { rewardsNavigation } from "@/components/rewards-benefits/navigation";
 import {
   FaHeart,
   FaShoppingBag,
@@ -293,6 +295,86 @@ const CUSTOMER_SUBMENU: MenuItem[] = [
   },
 ];
 
+const REWARDS_SUBMENU: MenuItem[] = [
+  {
+    label: "Ringkasan",
+    href: "/rewards-benefits",
+    icon: <FaHome className="w-4 h-4" />,
+    category: "Rewards & Benefits",
+    permissions: rewardsNavigation
+      .filter((item) => item.group !== "overview")
+      .map((item) => item.permission),
+    requireAuth: true,
+  },
+  {
+    label: "Program",
+    href: "/programs",
+    icon: <FaGift className="w-4 h-4" />,
+    category: "Rewards & Benefits",
+    permissions: rewardsNavigation
+      .filter((item) => item.group === "program")
+      .map((item) => item.permission),
+    requireAuth: true,
+  },
+  {
+    label: "Promo",
+    href: "/promos",
+    icon: <FaTags className="w-4 h-4" />,
+    category: "Rewards & Benefits",
+    permissions: rewardsNavigation
+      .filter((item) => item.group === "promo")
+      .map((item) => item.permission),
+    requireAuth: true,
+  },
+  {
+    label: "Loyalty Point",
+    href: "/loyalty/rewards",
+    icon: <FaStar className="w-4 h-4" />,
+    category: "Rewards & Benefits",
+    permissions: rewardsNavigation
+      .filter((item) => item.group === "loyalty")
+      .map((item) => item.permission),
+    requireAuth: true,
+  },
+  {
+    label: "Voucher",
+    href: "/vouchers",
+    icon: <FaCreditCard className="w-4 h-4" />,
+    category: "Rewards & Benefits",
+    permissions: rewardsNavigation
+      .filter((item) => item.group === "voucher")
+      .map((item) => item.permission),
+    requireAuth: true,
+  },
+];
+
+const rewardIcon = (group: string) =>
+  group === "program" ? (
+    <FaGift className="w-4 h-4" />
+  ) : group === "promo" ? (
+    <FaTags className="w-4 h-4" />
+  ) : group === "voucher" ? (
+    <FaCreditCard className="w-4 h-4" />
+  ) : (
+    <FaStar className="w-4 h-4" />
+  );
+const REWARDS_SEARCH_MENU: MenuItem[] = rewardsNavigation.map((item) => ({
+  label: item.label,
+  href: item.href,
+  icon: rewardIcon(item.group),
+  category: `Rewards & Benefits · ${item.section || item.group}`,
+  permission: item.group === "overview" ? undefined : item.permission,
+  permissions:
+    item.group === "overview"
+      ? rewardsNavigation
+          .filter((child) => child.group !== "overview")
+          .map((child) => child.permission)
+      : undefined,
+  requireAuth: true,
+}));
+
+const REWARDS_PATHS = new Set(REWARDS_SEARCH_MENU.map((item) => item.href));
+
 // Export function to get all menu items for search functionality
 export function getAllMenuItems(): MenuItem[] {
   return [
@@ -301,6 +383,7 @@ export function getAllMenuItems(): MenuItem[] {
     ...MASTER_MENU,
     ...CATALOG_SUBMENU,
     ...CUSTOMER_SUBMENU,
+    ...REWARDS_SEARCH_MENU,
     ...SECONDARY_MENU,
     ...ADMIN_MENU,
   ];
@@ -344,7 +427,7 @@ type SubmenuName =
   | "master"
   | "catalog"
   | "customer"
-  | "loyalty"
+  | "rewards"
   | "admin"
   | null;
 
@@ -375,11 +458,38 @@ export default function Sidebar({ collapsed, setCollapsed }: SidebarProps) {
   const canSeeMenu = (item: MenuItem): boolean => {
     if (item.requireAuth && !isAuthenticated) return false;
     if (item.roles && !hasAnyRole(item.roles)) return false;
+    if (
+      isRewardsDemoMode &&
+      REWARDS_PATHS.has(item.href) &&
+      hasAnyRole(["demo"])
+    )
+      return true;
     if (!item.permission && !item.permissions) return true;
     if (!isAuthenticated) return false;
     if (item.permission) return hasPermission(item.permission);
     if (item.permissions) return hasAnyPermission(item.permissions);
     return true;
+  };
+
+  const resolveRewardsLanding = (item: MenuItem) => {
+    const groupByLabel: Record<
+      string,
+      "program" | "promo" | "loyalty" | "voucher"
+    > = {
+      Program: "program",
+      Promo: "promo",
+      "Loyalty Point": "loyalty",
+      Voucher: "voucher",
+    };
+    const group = groupByLabel[item.label];
+    if (!group) return item.href;
+    const firstAllowed = rewardsNavigation.find(
+      (entry) =>
+        entry.group === group &&
+        ((isRewardsDemoMode && hasAnyRole(["demo"])) ||
+          hasPermission(entry.permission)),
+    );
+    return firstAllowed?.href || item.href;
   };
 
   const showAdminSection =
@@ -407,8 +517,14 @@ export default function Sidebar({ collapsed, setCollapsed }: SidebarProps) {
       pathname.startsWith("/member-of")
     ) {
       setOpenSubmenu("master");
-    } else if (pathname.startsWith("/loyalty")) {
-      setOpenSubmenu("loyalty");
+    } else if (
+      pathname.startsWith("/programs") ||
+      pathname.startsWith("/promos") ||
+      pathname.startsWith("/loyalty") ||
+      pathname.startsWith("/vouchers") ||
+      pathname.startsWith("/rewards-benefits")
+    ) {
+      setOpenSubmenu("rewards");
     } else if (
       pathname.startsWith("/products") ||
       pathname.startsWith("/categories") ||
@@ -436,8 +552,17 @@ export default function Sidebar({ collapsed, setCollapsed }: SidebarProps) {
     }
   }, [pathname]);
 
-  const isMenuActive = (href: string) =>
-    pathname === href || pathname.startsWith(href + "/");
+  const isMenuActive = (href: string) => {
+    if (href === "/rewards-benefits") return pathname === href;
+    if (href === "/programs") return pathname.startsWith("/programs");
+    if (href === "/promos") return pathname.startsWith("/promos");
+    if (href === "/loyalty/rewards") return pathname.startsWith("/loyalty");
+    if (href === "/vouchers") return pathname.startsWith("/vouchers");
+    return (
+      pathname === href ||
+      (!REWARDS_PATHS.has(href) && pathname.startsWith(href + "/"))
+    );
+  };
 
   const handleMenuClick = (
     e: React.MouseEvent<HTMLAnchorElement>,
@@ -456,13 +581,14 @@ export default function Sidebar({ collapsed, setCollapsed }: SidebarProps) {
 
   const renderMenuItem = (m: MenuItem, isSubmenu = false) => {
     if (!canSeeMenu(m)) return null;
+    const targetHref = resolveRewardsLanding(m);
     const active =
       m.href === "/loyalty" ? pathname === m.href : isMenuActive(m.href);
 
     return (
       <li key={m.href}>
         <Link
-          href={m.href}
+          href={targetHref}
           className="no-underline block"
           onClick={(e) => handleMenuClick(e, active)}
         >
@@ -738,6 +864,13 @@ export default function Sidebar({ collapsed, setCollapsed }: SidebarProps) {
                 )}
 
                 <div className="my-3 border-t border-gray-100 mx-1" />
+
+                {/* {renderSubmenuParent(
+                  "Rewards & Benefits",
+                  <FaGift className="w-5 h-5" />,
+                  "rewards",
+                  REWARDS_SUBMENU,
+                )} */}
 
                 <div className="my-3 border-t border-gray-100 mx-1" />
 

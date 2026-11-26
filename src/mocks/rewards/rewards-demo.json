@@ -1,0 +1,757 @@
+{
+  "meta": {
+    "schema_version": 1,
+    "mode": "DEMO_ONLY",
+    "as_of": "2027-02-15T10:00:00+07:00",
+    "timezone": "Asia/Jakarta",
+    "default_gpid": 910001,
+    "default_bcid": 930001,
+    "currency": "IDR"
+  },
+  "branch": [
+    {
+      "id": 940001,
+      "name": "DEMO-BGR",
+      "branch_name": "Bogor"
+    },
+    {
+      "id": 940002,
+      "name": "DEMO-SDA",
+      "branch_name": "Sidoarjo"
+    }
+  ],
+  "national_brand": [
+    {
+      "id": 900001,
+      "name": "NB-DEMO-ABC",
+      "brand_name": "ABC"
+    }
+  ],
+  "group_parent": [
+    {
+      "id": 910001,
+      "name": "GP-DEMO-ABC",
+      "customer_name": "PT ABC",
+      "nbid": 900001
+    },
+    {
+      "id": 910002,
+      "name": "GP-DEMO-XYZ",
+      "customer_name": "PT XYZ Demo"
+    }
+  ],
+  "group_customer": [
+    {
+      "id": 920001,
+      "name": "GC-DEMO-ABC",
+      "gpid": 910001
+    },
+    {
+      "id": 920002,
+      "name": "GC-DEMO-XYZ",
+      "gpid": 910002
+    }
+  ],
+  "branch_customer": [
+    {
+      "id": 930001,
+      "name": "BC-DEMO-ABC-BGR",
+      "gcid": 920001,
+      "branch_id": 940001
+    },
+    {
+      "id": 930002,
+      "name": "BC-DEMO-ABC-SDA",
+      "gcid": 920001,
+      "branch_id": 940002
+    },
+    {
+      "id": 930003,
+      "name": "BC-DEMO-XYZ-BGR",
+      "gcid": 920002,
+      "branch_id": 940001
+    }
+  ],
+  "loyalty_level": [
+    {
+      "id": 1,
+      "level_name": "Member",
+      "min_point": 0,
+      "color": "#64748B",
+      "disabled": 0
+    },
+    {
+      "id": 2,
+      "level_name": "Silver",
+      "min_point": 25000,
+      "color": "#94A3B8",
+      "disabled": 0
+    },
+    {
+      "id": 3,
+      "level_name": "Gold",
+      "min_point": 50000,
+      "color": "#B58B36",
+      "disabled": 0
+    },
+    {
+      "id": 4,
+      "level_name": "Platinum",
+      "min_point": 150000,
+      "color": "#64748B",
+      "disabled": 0
+    }
+  ],
+  "loyalty_rule": [
+    {
+      "id": 101,
+      "name": "RULE-DEMO-2027",
+      "rule_name": "Aturan Loyalty 2027",
+      "status": "ACTIVE",
+      "details": [
+        {
+          "sales_account": "Penjualan HDP",
+          "standard_divider": 10000
+        },
+        {
+          "sales_account": "Penjualan Kain",
+          "standard_divider": 10000
+        }
+      ]
+    }
+  ],
+  "loyalty_period": [
+    {
+      "id": 201,
+      "name": "PER-DEMO-2027",
+      "period_name": "Loyalty 2027",
+      "date_from": "2027-01-01",
+      "date_to": "2027-12-31",
+      "rule_id": 101,
+      "expiry_mode": "PERIOD_END",
+      "point_ready": "IMMEDIATE",
+      "status": "OPEN"
+    }
+  ],
+  "program": [
+    {
+      "id": 301,
+      "name": "PRG-DEMO-001",
+      "program_name": "Ekatunggal Japan Trip",
+      "program_type": "SALES_TARGET",
+      "short_description": "Capai omzet Rp5 miliar dan raih perjalanan ke Jepang.",
+      "start_date": "2027-01-01",
+      "end_date": "2027-12-31",
+      "status": "ACTIVE",
+      "participation_mode": "AUTO",
+      "branch_scope": "ALL",
+      "customer_scope": "ALL",
+      "level_scope": "ALL",
+      "budget_amount": 100000000,
+      "reward_policy": "HIGHEST_ONLY",
+      "targets": [
+        {
+          "id": 311,
+          "sequence": 1,
+          "metric": "NET_SALES",
+          "threshold": 5000000000,
+          "reward_name": "Perjalanan ke Jepang",
+          "estimated_cost": 25000000
+        }
+      ],
+      "is_public": 1,
+      "featured": 1,
+      "image": "program-japan-trip"
+    },
+    {
+      "id": 302,
+      "name": "PRG-DEMO-002",
+      "program_name": "Belanja Berhadiah",
+      "program_type": "SALES_TARGET",
+      "start_date": "2027-03-01",
+      "end_date": "2027-05-31",
+      "status": "DRAFT",
+      "targets": [
+        {
+          "id": 312,
+          "metric": "NET_SALES",
+          "threshold": 500000000,
+          "reward_name": "Smart TV 43 inci",
+          "estimated_cost": 5000000
+        }
+      ],
+      "is_public": 0
+    },
+    {
+      "id": 303,
+      "name": "PRG-DEMO-003",
+      "program_name": "Belanja Berhadiah Januari",
+      "program_type": "SALES_TARGET",
+      "start_date": "2027-01-01",
+      "end_date": "2027-01-31",
+      "status": "EXPIRED",
+      "targets": [
+        {
+          "id": 313,
+          "metric": "NET_SALES",
+          "threshold": 100000000,
+          "reward_name": "Smart TV 43 inci",
+          "estimated_cost": 5000000
+        }
+      ],
+      "is_public": 1
+    }
+  ],
+  "program_participant": [
+    {
+      "id": 321,
+      "program_id": 301,
+      "gpid": 910001,
+      "status": "IN_PROGRESS",
+      "progress_value": 2094500000,
+      "progress_as_of": "2027-02-15T10:00:00+07:00",
+      "completeness_status": "COMPLETE"
+    },
+    {
+      "id": 322,
+      "program_id": 303,
+      "gpid": 910002,
+      "status": "COMPLETED",
+      "progress_value": 120000000,
+      "completeness_status": "COMPLETE",
+      "progress_as_of": "2027-02-15T10:00:00+07:00"
+    }
+  ],
+  "program_progress_source": [
+    {
+      "id": 331,
+      "participant_id": 321,
+      "branch_id": 940001,
+      "source_type": "Sales Invoice",
+      "source_id": "DEMO-SI-BGR-001",
+      "contribution": 1500000000,
+      "posting_date": "2027-01-25"
+    },
+    {
+      "id": 332,
+      "participant_id": 321,
+      "branch_id": 940002,
+      "source_type": "Sales Invoice",
+      "source_id": "DEMO-SI-SDA-001",
+      "contribution": 594500000,
+      "posting_date": "2027-02-10"
+    },
+    {
+      "id": 333,
+      "participant_id": 322,
+      "branch_id": 940001,
+      "source_type": "Sales Invoice",
+      "source_id": "DEMO-SI-BGR-002",
+      "contribution": 120000000,
+      "posting_date": "2027-01-25"
+    }
+  ],
+  "program_award": [
+    {
+      "id": 341,
+      "participant_id": 322,
+      "target_id": 313,
+      "reward_snapshot": {
+        "reward_name": "Smart TV 43 inci"
+      },
+      "fulfillment_status": "FULFILLED",
+      "actual_cost": 5000000,
+      "verified_at": "2027-02-02",
+      "fulfilled_at": "2027-02-05",
+      "evidence_ref": "DEMO-BAST-001"
+    }
+  ],
+  "promo": [
+    {
+      "id": 401,
+      "name": "PRM-DEMO-001",
+      "promo_name": "Diskon HDP 10%",
+      "promo_type": "PERCENT_DISCOUNT",
+      "discount_percent": 10,
+      "max_discount_amount": 1000000,
+      "min_quantity": 100,
+      "start_date": "2027-02-01",
+      "end_date": "2027-02-28",
+      "status": "ACTIVE",
+      "branch_scope": "ALL",
+      "customer_scope": "ALL",
+      "level_scope": "ALL",
+      "items": [
+        {
+          "item_ref": "DEMO-HDP",
+          "uom": "Roll",
+          "role": "QUALIFYING"
+        }
+      ],
+      "quota": 100,
+      "budget_amount": 20000000,
+      "allow_voucher_stack": 0,
+      "is_public": 1,
+      "featured": 1,
+      "image": "promo-hdp"
+    },
+    {
+      "id": 402,
+      "name": "PRM-DEMO-002",
+      "promo_name": "Harga Khusus Kain",
+      "promo_type": "SPECIAL_PRICE",
+      "special_price": 22500,
+      "status": "DRAFT",
+      "start_date": "2027-03-01",
+      "end_date": "2027-03-31",
+      "is_public": 0
+    }
+  ],
+  "promo_application": [
+    {
+      "id": 411,
+      "promo_id": 401,
+      "gpid": 910001,
+      "bcid": 930001,
+      "branch_id": 940001,
+      "source_type": "Sales Invoice",
+      "source_id": "DEMO-SI-BGR-003",
+      "status": "APPLIED",
+      "discount_amount": 500000,
+      "applied_at": "2027-02-10",
+      "cost_amount": 500000
+    }
+  ],
+  "loyalty_reward_category": [
+    {
+      "id": 501,
+      "category_name": "Voucher Belanja"
+    },
+    {
+      "id": 502,
+      "category_name": "Elektronik"
+    }
+  ],
+  "loyalty_reward_type": [
+    {
+      "id": 511,
+      "type_name": "Voucher",
+      "fulfillment_type": "VOUCHER_CODE"
+    }
+  ],
+  "loyalty_reward_partner": [
+    {
+      "id": 521,
+      "partner_name": "Ekatunggal Group"
+    }
+  ],
+  "voucher_template": [
+    {
+      "id": 601,
+      "name": "VCT-DEMO-601",
+      "voucher_name": "Voucher Belanja Rp100.000",
+      "voucher_type": "FIXED_DISCOUNT",
+      "face_value": 100000,
+      "benefit_quantity": null,
+      "distribution_mode": "POINT_REDEMPTION",
+      "validity_mode": "DAYS_FROM_ISSUE",
+      "valid_days": 30,
+      "stock_mode": "GLOBAL",
+      "quota": 100,
+      "per_gp_limit": 2,
+      "status": "ACTIVE",
+      "branch_scope": "ALL",
+      "customer_scope": "ALL",
+      "level_scope": "ALL",
+      "allow_promo_stack": 0,
+      "claim_start_at": "2027-02-01T00:00:00+07:00",
+      "claim_end_at": "2027-02-28T23:59:59+07:00",
+      "image": "voucher-601"
+    },
+    {
+      "id": 602,
+      "name": "VCT-DEMO-602",
+      "voucher_name": "Voucher Klaim Smartphone",
+      "voucher_type": "PHYSICAL_GIFT",
+      "face_value": null,
+      "benefit_quantity": 1,
+      "distribution_mode": "POINT_REDEMPTION",
+      "validity_mode": "DAYS_FROM_ISSUE",
+      "valid_days": 90,
+      "stock_mode": "GLOBAL",
+      "quota": 10,
+      "per_gp_limit": 2,
+      "status": "ACTIVE",
+      "branch_scope": "ALL",
+      "customer_scope": "ALL",
+      "level_scope": "ALL",
+      "allow_promo_stack": 0,
+      "claim_start_at": "2027-02-01T00:00:00+07:00",
+      "claim_end_at": "2027-02-28T23:59:59+07:00",
+      "image": "voucher-602"
+    },
+    {
+      "id": 603,
+      "name": "VCT-DEMO-603",
+      "voucher_name": "Voucher Klaim Smart TV",
+      "voucher_type": "PHYSICAL_GIFT",
+      "face_value": null,
+      "benefit_quantity": 1,
+      "distribution_mode": "POINT_REDEMPTION",
+      "validity_mode": "DAYS_FROM_ISSUE",
+      "valid_days": 90,
+      "stock_mode": "GLOBAL",
+      "quota": 10,
+      "per_gp_limit": 2,
+      "status": "ACTIVE",
+      "branch_scope": "ALL",
+      "customer_scope": "ALL",
+      "level_scope": "ALL",
+      "allow_promo_stack": 0,
+      "claim_start_at": "2027-02-01T00:00:00+07:00",
+      "claim_end_at": "2027-02-28T23:59:59+07:00",
+      "image": "voucher-603"
+    },
+    {
+      "id": 604,
+      "name": "VCT-DEMO-604",
+      "voucher_name": "Voucher Klaim Kulkas",
+      "voucher_type": "PHYSICAL_GIFT",
+      "face_value": null,
+      "benefit_quantity": 1,
+      "distribution_mode": "POINT_REDEMPTION",
+      "validity_mode": "DAYS_FROM_ISSUE",
+      "valid_days": 90,
+      "stock_mode": "GLOBAL",
+      "quota": 10,
+      "per_gp_limit": 2,
+      "status": "ACTIVE",
+      "branch_scope": "ALL",
+      "customer_scope": "ALL",
+      "level_scope": "ALL",
+      "allow_promo_stack": 0,
+      "claim_start_at": "2027-02-01T00:00:00+07:00",
+      "claim_end_at": "2027-02-28T23:59:59+07:00",
+      "image": "voucher-604"
+    },
+    {
+      "id": 605,
+      "name": "VCT-DEMO-605",
+      "voucher_name": "Voucher Apresiasi Rp500.000",
+      "voucher_type": "FIXED_DISCOUNT",
+      "face_value": 500000,
+      "benefit_quantity": null,
+      "distribution_mode": "DIRECT",
+      "validity_mode": "DAYS_FROM_ISSUE",
+      "valid_days": 30,
+      "stock_mode": "GLOBAL",
+      "quota": 50,
+      "per_gp_limit": 2,
+      "status": "ACTIVE",
+      "branch_scope": "ALL",
+      "customer_scope": "ALL",
+      "level_scope": "ALL",
+      "allow_promo_stack": 0,
+      "claim_start_at": "2027-02-01T00:00:00+07:00",
+      "claim_end_at": "2027-02-28T23:59:59+07:00",
+      "image": "voucher-605"
+    },
+    {
+      "id": 606,
+      "name": "VCT-DEMO-606",
+      "voucher_name": "Voucher Belanja Rp250.000",
+      "voucher_type": "FIXED_DISCOUNT",
+      "face_value": 250000,
+      "benefit_quantity": null,
+      "distribution_mode": "PUBLIC_CLAIM",
+      "validity_mode": "DAYS_FROM_ISSUE",
+      "valid_days": 30,
+      "stock_mode": "GLOBAL",
+      "quota": 100,
+      "per_gp_limit": 2,
+      "status": "ACTIVE",
+      "branch_scope": "ALL",
+      "customer_scope": "ALL",
+      "level_scope": "ALL",
+      "allow_promo_stack": 0,
+      "claim_start_at": "2027-02-01T00:00:00+07:00",
+      "claim_end_at": "2027-02-28T23:59:59+07:00",
+      "image": "voucher-606"
+    }
+  ],
+  "loyalty_reward": [
+    {
+      "id": 701,
+      "name": "RWD-DEMO-1",
+      "reward_name": "Voucher Belanja Rp100.000",
+      "reward_type": 511,
+      "reward_category": 501,
+      "reward_partner": 521,
+      "voucher_template_id": 601,
+      "conversion_type": "FIXED",
+      "point_required": 10000,
+      "fulfillment_type": "VOUCHER_CODE",
+      "requires_approval": 0,
+      "auto_complete": 1,
+      "level_scope": "ALL",
+      "status": "ACTIVE",
+      "is_public": 1,
+      "featured": 1,
+      "image": "voucher-601"
+    },
+    {
+      "id": 702,
+      "name": "RWD-DEMO-2",
+      "reward_name": "Voucher Klaim Smartphone",
+      "reward_type": 511,
+      "reward_category": 502,
+      "reward_partner": 521,
+      "voucher_template_id": 602,
+      "conversion_type": "FIXED",
+      "point_required": 35000,
+      "fulfillment_type": "VOUCHER_CODE",
+      "requires_approval": 1,
+      "auto_complete": 1,
+      "level_scope": "ALL",
+      "status": "ACTIVE",
+      "is_public": 1,
+      "featured": 0,
+      "image": "voucher-602"
+    },
+    {
+      "id": 703,
+      "name": "RWD-DEMO-3",
+      "reward_name": "Voucher Klaim Smart TV",
+      "reward_type": 511,
+      "reward_category": 502,
+      "reward_partner": 521,
+      "voucher_template_id": 603,
+      "conversion_type": "FIXED",
+      "point_required": 50000,
+      "fulfillment_type": "VOUCHER_CODE",
+      "requires_approval": 1,
+      "auto_complete": 1,
+      "level_scope": "ALL",
+      "status": "ACTIVE",
+      "is_public": 1,
+      "featured": 0,
+      "image": "voucher-603"
+    },
+    {
+      "id": 704,
+      "name": "RWD-DEMO-4",
+      "reward_name": "Voucher Klaim Kulkas",
+      "reward_type": 511,
+      "reward_category": 502,
+      "reward_partner": 521,
+      "voucher_template_id": 604,
+      "conversion_type": "FIXED",
+      "point_required": 100000,
+      "fulfillment_type": "VOUCHER_CODE",
+      "requires_approval": 1,
+      "auto_complete": 1,
+      "level_scope": "ALL",
+      "status": "ACTIVE",
+      "is_public": 1,
+      "featured": 0,
+      "image": "voucher-604"
+    }
+  ],
+  "loyalty_calculation_batch": [
+    {
+      "id": 801,
+      "status": "SUCCESS",
+      "progress": 100,
+      "period_id": 201
+    }
+  ],
+  "loyalty_calculation": [
+    {
+      "id": 811,
+      "batch_id": 801,
+      "gpid": 910001,
+      "period_id": 201,
+      "total_omzet": 1294500000,
+      "total_point": 129450,
+      "status": "SUCCESS",
+      "date_from": "2027-01-01",
+      "date_to": "2027-02-14"
+    }
+  ],
+  "loyalty_calculation_detail": [
+    {
+      "id": 821,
+      "calculation_id": 811,
+      "sales_account": "Penjualan HDP",
+      "omzet": 1000000000,
+      "standard_divider": 10000,
+      "point": 100000
+    },
+    {
+      "id": 822,
+      "calculation_id": 811,
+      "sales_account": "Penjualan Kain",
+      "omzet": 294500000,
+      "standard_divider": 10000,
+      "point": 29450
+    }
+  ],
+  "loyalty_calculation_source": [
+    {
+      "id": 831,
+      "calculation_id": 811,
+      "branch_id": 940001,
+      "gcid": 920001,
+      "sales_account": "Penjualan HDP",
+      "omzet": 1000000000,
+      "bc_refs": [
+        930001
+      ]
+    },
+    {
+      "id": 832,
+      "calculation_id": 811,
+      "branch_id": 940002,
+      "gcid": 920001,
+      "sales_account": "Penjualan Kain",
+      "omzet": 294500000,
+      "bc_refs": [
+        930002
+      ]
+    }
+  ],
+  "loyalty_calculation_error": [],
+  "loyalty_point_ledger": [
+    {
+      "id": 841,
+      "gpid": 910001,
+      "period_id": 201,
+      "earned_point": 129450,
+      "used_point": 10000,
+      "reserved_point": 35000,
+      "valid_from": "2027-01-01",
+      "valid_to": "2027-12-31",
+      "ready": true,
+      "expired": false
+    }
+  ],
+  "loyalty_redemption": [
+    {
+      "id": 851,
+      "name": "RDM-DEMO-001",
+      "gpid": 910001,
+      "bcid": 930001,
+      "reward": 701,
+      "point_used": 10000,
+      "quantity": 1,
+      "status": "COMPLETED",
+      "voucher_ids": [
+        901
+      ],
+      "created_at": "2027-02-10T09:00:00+07:00",
+      "completed_at": "2027-02-10T09:00:00+07:00",
+      "reward_name_snapshot": "Voucher Belanja Rp100.000",
+      "point_required_snapshot": 10000
+    },
+    {
+      "id": 852,
+      "name": "RDM-DEMO-002",
+      "gpid": 910001,
+      "bcid": 930001,
+      "reward": 702,
+      "point_used": 35000,
+      "quantity": 1,
+      "status": "PENDING",
+      "voucher_ids": [],
+      "created_at": "2027-02-15T08:00:00+07:00",
+      "reward_name_snapshot": "Voucher Klaim Smartphone",
+      "point_required_snapshot": 35000
+    }
+  ],
+  "loyalty_redemption_detail": [
+    {
+      "id": 861,
+      "redemption_id": 851,
+      "ledger_id": 841,
+      "point": 10000
+    },
+    {
+      "id": 862,
+      "redemption_id": 852,
+      "ledger_id": 841,
+      "point": 35000
+    }
+  ],
+  "customer_voucher": [
+    {
+      "id": 901,
+      "voucher_template_id": 601,
+      "gpid": 910001,
+      "source_type": "LOYALTY_REDEMPTION",
+      "source_id": 851,
+      "source_unit": 1,
+      "voucher_code": "DEMO-ONLY-ABC-100",
+      "status": "AVAILABLE",
+      "issued_at": "2027-02-10T09:00:00+07:00",
+      "valid_to": "2027-03-12T09:00:00+07:00",
+      "benefit_snapshot": {
+        "voucher_name": "Voucher Belanja Rp100.000",
+        "voucher_type": "FIXED_DISCOUNT",
+        "face_value": 100000,
+        "benefit_quantity": null,
+        "image": "voucher-601"
+      }
+    },
+    {
+      "id": 902,
+      "voucher_template_id": 605,
+      "gpid": 910001,
+      "source_type": "DIRECT_DISTRIBUTION",
+      "source_id": 951,
+      "source_unit": 1,
+      "voucher_code": "DEMO-ONLY-ABC-500",
+      "status": "USED",
+      "issued_at": "2027-02-01T09:00:00+07:00",
+      "valid_to": "2027-03-03T09:00:00+07:00",
+      "benefit_snapshot": {
+        "voucher_name": "Voucher Apresiasi Rp500.000",
+        "voucher_type": "FIXED_DISCOUNT",
+        "face_value": 500000,
+        "benefit_quantity": null,
+        "image": "voucher-605"
+      }
+    }
+  ],
+  "voucher_distribution_batch": [
+    {
+      "id": 951,
+      "voucher_template_id": 605,
+      "status": "COMPLETED",
+      "total_recipients": 1,
+      "success_count": 1,
+      "failed_count": 0,
+      "reason": "APPRECIATION",
+      "recipients": [
+        {
+          "gpid": 910001,
+          "quantity": 1,
+          "voucher_id": 902
+        }
+      ]
+    }
+  ],
+  "voucher_usage": [
+    {
+      "id": 961,
+      "customer_voucher_id": 902,
+      "bcid": 930001,
+      "branch_id": 940001,
+      "source_doc_type": "Sales Invoice",
+      "source_doc_id": "DEMO-SI-BGR-004",
+      "status": "COMPLETED",
+      "actual_value": 500000,
+      "finalized_at": "2027-02-12T10:00:00+07:00",
+      "evidence_ref": "DEMO-SI-BGR-004"
+    }
+  ]
+}

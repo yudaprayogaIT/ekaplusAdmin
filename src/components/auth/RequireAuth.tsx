@@ -17,6 +17,7 @@ type RequireAuthProps = {
   requireAll?: boolean; // If true, user must have ALL permissions. Default is ANY.
   fallbackUrl?: string;
   showAccessDenied?: boolean; // If true, show access denied instead of redirect
+  alternativeRoles?: string[]; // Explicit roles that may access without the permission (for isolated demo roles)
 };
 
 export default function RequireAuth({
@@ -25,7 +26,7 @@ export default function RequireAuth({
   permissions,
   requireAll = false,
   fallbackUrl = "/",
-  showAccessDenied = false,
+  alternativeRoles,
 }: RequireAuthProps) {
   const router = useRouter();
   const {
@@ -34,10 +35,12 @@ export default function RequireAuth({
     hasPermission,
     hasAnyPermission,
     hasAllPermissions,
+    hasAnyRole,
   } = useAuth();
 
   // Check if user has required permissions
   const checkPermissions = (): boolean => {
+    if (alternativeRoles?.length && hasAnyRole(alternativeRoles)) return true;
     // If no specific permission required, just need to be authenticated
     if (!permission && !permissions) return true;
 
@@ -123,6 +126,9 @@ export default function RequireAuth({
                 >
                   {p}
                 </code>
+              ))}
+              {alternativeRoles?.map((role) => (
+                <code key={role} className="px-2 py-1 bg-amber-100 text-amber-700 rounded text-xs">role:{role}</code>
               ))}
             </div>
           </div>

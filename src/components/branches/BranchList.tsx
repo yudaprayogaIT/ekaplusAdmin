@@ -13,6 +13,7 @@ import {
   getQueryUrl,
   getResourceUrl,
   getAuthHeaders,
+  getFileUrl,
   API_CONFIG,
   apiFetch,
 } from "@/config/api";
@@ -40,8 +41,9 @@ export type Branch = {
   area: string;
   url: string;
   token: string;
+  phone: string;
   disabled: number;
-  // image?: string; // TODO: aktifkan setelah backend Branch selesai dibuild.
+  image?: string | null;
   created_at?: string;
   updated_at?: string;
   created_by?: string | number;
@@ -66,6 +68,8 @@ type BranchAPIResponse = {
     area: string;
     url: string;
     token: string;
+    phone?: string | null;
+    image?: string | null;
     disabled: number;
     created_at: string;
     updated_at: string;
@@ -93,6 +97,8 @@ function mapBranchRow(item: BranchAPIRow): Branch {
     area: item.area,
     url: item.url,
     token: item.token,
+    phone: item.phone || "",
+    image: getFileUrl(item.image) || item.image || null,
     disabled: item.disabled,
     created_at: item.created_at,
     updated_at: item.updated_at,

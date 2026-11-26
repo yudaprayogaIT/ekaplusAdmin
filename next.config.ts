@@ -25,9 +25,21 @@
 
 import type { NextConfig } from "next";
 
+const rewardsDataMode = process.env.NEXT_PUBLIC_REWARDS_DATA_MODE;
+const useLocalRewardsMock =
+  rewardsDataMode !== "api" && rewardsDataMode !== "mock-api";
+
 const nextConfig: NextConfig = {
   output: "export",
   trailingSlash: true,
+  turbopack: {
+    resolveAlias: {
+      "@/mocks/rewards/rewards-demo.json":
+        useLocalRewardsMock
+          ? "./src/mocks/rewards/rewards-demo.json"
+          : "./src/mocks/rewards/rewards-empty.json",
+    },
+  },
   images: {
     unoptimized: true,
   },

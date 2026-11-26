@@ -8,6 +8,8 @@ import { motion, AnimatePresence } from "framer-motion";
 import { FaSearch, FaTimes } from "react-icons/fa";
 import { useAuth } from "@/contexts/AuthContext";
 import { MenuItem } from "./Sidebar";
+import { isRewardsDemoMode } from "@/config/rewardsBenefits";
+import { rewardsNavigation } from "@/components/rewards-benefits/navigation";
 
 interface MenuSearchProps {
   allMenuItems: MenuItem[];
@@ -16,7 +18,7 @@ interface MenuSearchProps {
 export default function MenuSearch({ allMenuItems }: MenuSearchProps) {
   const router = useRouter();
   const pathname = usePathname() || "/";
-  const { isAuthenticated, hasPermission, hasAnyPermission } = useAuth();
+  const { isAuthenticated, hasPermission, hasAnyPermission, hasAnyRole } = useAuth();
   const [searchQuery, setSearchQuery] = useState("");
   const [isOpen, setIsOpen] = useState(false);
   const [selectedIndex, setSelectedIndex] = useState(0);
@@ -28,9 +30,12 @@ export default function MenuSearch({ allMenuItems }: MenuSearchProps) {
     // Check authentication
     if (item.requireAuth && !isAuthenticated) return false;
 
-    // Check permissions
-    if (item.permission && !hasPermission(item.permission)) return false;
-    if (item.permissions && !hasAnyPermission(item.permissions)) return false;
+    // Check permissions. The isolated demo role may inspect all demo-only rewards routes.
+    const isRewardsRoute = rewardsNavigation.some((entry) => entry.href === item.href);
+    const hasDemoAccess = isRewardsDemoMode && isRewardsRoute && hasAnyRole(["demo"]);
+    if (!hasDemoAccess && item.roles && !hasAnyRole(item.roles)) return false;
+    if (!hasDemoAccess && item.permission && !hasPermission(item.permission)) return false;
+    if (!hasDemoAccess && item.permissions && !hasAnyPermission(item.permissions)) return false;
 
     // Check search query
     if (!searchQuery.trim()) return false;

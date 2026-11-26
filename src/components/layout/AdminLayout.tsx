@@ -7,6 +7,7 @@ import { AuthProvider } from "@/contexts/AuthContext";
 import Sidebar, { useSidebarCollapse } from "./Sidebar";
 import Header from "./Header";
 import DriverTourStyles from "@/components/tour/DriverTourStyles";
+import DemoModeBar from "@/components/rewards-benefits/DemoModeBar";
 
 function LayoutContent({ children }: { children: ReactNode }) {
   const { collapsed, setCollapsed } = useSidebarCollapse();
@@ -45,6 +46,7 @@ function LayoutContent({ children }: { children: ReactNode }) {
           isMobile={isMobile}
           sidebarCollapsed={collapsed}
         />
+        <DemoModeBar />
 
         {/* Page Content */}
         <main className="flex-1 overflow-y-auto p-4 md:p-6 lg:p-8">

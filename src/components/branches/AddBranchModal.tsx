@@ -7,7 +7,11 @@ import {
   FaTimes,
   FaMapMarkerAlt,
   FaGlobe,
+  FaImage,
+  FaPhone,
+  FaUpload,
 } from "react-icons/fa";
+import Image from "next/image";
 import { useAuth } from "@/contexts/AuthContext";
 import {
   getResourceUrl,
@@ -17,6 +21,7 @@ import {
 } from "@/config/api";
 import { useUnsavedChanges } from "@/hooks/useUnsavedChanges";
 import UnsavedChangesDialog from "@/components/ui/UnsavedChangesDialog";
+import DocumentImageEditor from "@/components/customers/registration/DocumentImageEditor";
 
 type Branch = {
   id?: number;
@@ -30,8 +35,9 @@ type Branch = {
   area: string; // Changed from 'wilayah' to match API
   url: string;
   token: string;
+  phone: string;
   disabled: number;
-  // image?: string | null; // TODO: aktifkan setelah backend Branch selesai dibuild.
+  image?: string | null;
 };
 
 const ISLAND_OPTIONS = [
@@ -44,6 +50,12 @@ const ISLAND_OPTIONS = [
   "Maluku",
 ];
 const AREA_OPTIONS = ["Barat", "Timur"];
+
+function getImageFieldValue(image?: string | null) {
+  const imageUrl = image ?? "";
+  const imageUuidMatch = imageUrl.match(/\/files\/(.+)$/);
+  return imageUuidMatch ? imageUuidMatch[1] : imageUrl;
+}
 
 export default function AddBranchModal({
   open,
@@ -65,6 +77,13 @@ export default function AddBranchModal({
   const [area, setArea] = useState("Barat");
   const [url, setUrl] = useState("");
   const [token, setToken] = useState("");
+  const [phone, setPhone] = useState("");
+  const [imageUuid, setImageUuid] = useState("");
+  const [imageFile, setImageFile] = useState<File | null>(null);
+  const [imageSourceFile, setImageSourceFile] = useState<File | null>(null);
+  const [pendingImageFile, setPendingImageFile] = useState<File | null>(null);
+  const [imagePreview, setImagePreview] = useState<string | null>(null);
+  const [imagePreviewOpen, setImagePreviewOpen] = useState(false);
   const [disabled, setDisabled] = useState(0);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -81,6 +100,7 @@ export default function AddBranchModal({
     area: "Barat",
     url: "",
     token: "",
+    phone: "",
     disabled: 0,
   });
 
@@ -96,6 +116,8 @@ export default function AddBranchModal({
     area !== initialState.area ||
     url !== initialState.url ||
     token !== initialState.token ||
+    phone !== initialState.phone ||
+    imageFile !== null ||
     disabled !== initialState.disabled;
 
   // Unsaved changes hook
@@ -115,6 +137,14 @@ export default function AddBranchModal({
       setArea(initial.area ?? "Barat");
       setUrl(initial.url ?? "");
       setToken(initial.token ?? "");
+      setPhone(initial.phone ?? "");
+      const imageUrl = initial.image ?? "";
+      setImageUuid(getImageFieldValue(imageUrl));
+      setImagePreview(imageUrl || null);
+      setImageFile(null);
+      setImageSourceFile(null);
+      setPendingImageFile(null);
+      setImagePreviewOpen(false);
       setDisabled(initial.disabled ?? 0);
 
       // Set initial state for dirty checking
@@ -129,6 +159,7 @@ export default function AddBranchModal({
         area: initial.area ?? "Barat",
         url: initial.url ?? "",
         token: initial.token ?? "",
+        phone: initial.phone ?? "",
         disabled: initial.disabled ?? 0,
       });
     } else {
@@ -142,6 +173,13 @@ export default function AddBranchModal({
       setArea("Barat");
       setUrl("");
       setToken("");
+      setPhone("");
+      setImageUuid("");
+      setImagePreview(null);
+      setImageFile(null);
+      setImageSourceFile(null);
+      setPendingImageFile(null);
+      setImagePreviewOpen(false);
       setDisabled(0);
 
       // Set initial state for dirty checking
@@ -156,16 +194,35 @@ export default function AddBranchModal({
         area: "Barat",
         url: "",
         token: "",
+        phone: "",
         disabled: 0,
       });
     }
   }, [initial, open]);
+
+  useEffect(() => {
+    if (!imageFile) return;
+
+    const objectUrl = URL.createObjectURL(imageFile);
+    setImagePreview(objectUrl);
+
+    return () => URL.revokeObjectURL(objectUrl);
+  }, [imageFile]);
 
   // Keyboard shortcuts
   useEffect(() => {
     if (!open) return;
 
     const handleKeyDown = (e: KeyboardEvent) => {
+      if (pendingImageFile) return;
+      if (imagePreviewOpen) {
+        if (e.key === "Escape") {
+          e.preventDefault();
+          setImagePreviewOpen(false);
+        }
+        return;
+      }
+
       // Ctrl+S or Cmd+S to save
       if ((e.ctrlKey || e.metaKey) && e.key === "s") {
         e.preventDefault();
@@ -188,7 +245,7 @@ export default function AddBranchModal({
 
     window.addEventListener("keydown", handleKeyDown);
     return () => window.removeEventListener("keydown", handleKeyDown);
-  }, [open, saving, handleClose]);
+  }, [open, saving, handleClose, pendingImageFile, imagePreviewOpen]);
 
   async function submit(e: React.FormEvent) {
     e.preventDefault();
@@ -212,8 +269,13 @@ export default function AddBranchModal({
       formData.append("area", area);
       formData.append("url", url.trim());
       formData.append("token", token.trim());
+      formData.append("phone", phone.trim());
       formData.append("disabled", disabled.toString());
-      // TODO: append field "image" setelah backend Branch selesai dibuild.
+      if (imageFile) {
+        formData.append("image", imageFile);
+      } else if (imageUuid) {
+        formData.append("image", imageUuid.trim());
+      }
 
       const headers = getAuthHeadersFormData(authToken);
 
@@ -261,8 +323,9 @@ export default function AddBranchModal({
   }
 
   return (
-    <AnimatePresence>
-      {open && (
+    <>
+      <AnimatePresence>
+        {open && (
         <motion.div
           initial={{ opacity: 0 }}
           animate={{ opacity: 1 }}
@@ -386,6 +449,126 @@ export default function AddBranchModal({
                   required
                 />
               </div>
+
+              {/* Phone & Image */}
+              <div className="grid grid-cols-1 gap-6 md:grid-cols-2">
+                <div>
+                  <label className="mb-2 block text-sm font-semibold text-gray-700">
+                    Nomor Telepon
+                  </label>
+                  <div className="relative">
+                    <FaPhone className="absolute left-4 top-1/2 -translate-y-1/2 text-gray-400" />
+                    <input
+                      value={phone}
+                      onChange={(e) => setPhone(e.target.value)}
+                      type="tel"
+                      className="w-full rounded-xl border-2 border-gray-200 py-3 pl-11 pr-4 transition-all focus:border-red-500 focus:ring-2 focus:ring-red-500"
+                      placeholder="021 1234 5678"
+                    />
+                  </div>
+                </div>
+
+                <div>
+                  <label className="mb-2 block text-sm font-semibold text-gray-700">
+                    Gambar Cabang
+                  </label>
+                  <label className="flex cursor-pointer items-center justify-center gap-3 rounded-xl border-2 border-dashed border-gray-300 px-5 py-3 transition-all hover:border-red-500 hover:bg-red-50">
+                    <FaUpload className="text-gray-400" />
+                    <span className="truncate text-sm font-medium text-gray-700">
+                      {imageFile
+                        ? "Pilih gambar pengganti"
+                        : "Pilih dan sesuaikan gambar"}
+                    </span>
+                    <input
+                      type="file"
+                      accept="image/png,image/jpeg,image/webp"
+                      className="hidden"
+                      disabled={saving}
+                      onChange={(e) => {
+                        const file = e.target.files?.[0];
+                        if (!file) return;
+                        if (file.size > 5 * 1024 * 1024) {
+                          setError("Ukuran gambar terlalu besar. Maksimal 5 MB.");
+                          e.target.value = "";
+                          return;
+                        }
+                        if (
+                          !["image/png", "image/jpeg", "image/webp"].includes(
+                            file.type,
+                          )
+                        ) {
+                          setError(
+                            "Gunakan gambar berformat PNG, JPG, atau WebP.",
+                          );
+                          e.target.value = "";
+                          return;
+                        }
+                        setPendingImageFile(file);
+                        setError(null);
+                        e.target.value = "";
+                      }}
+                    />
+                  </label>
+                </div>
+              </div>
+
+              {imagePreview && (
+                <div className="w-full max-w-lg overflow-hidden rounded-2xl border-2 border-gray-200 bg-gray-50">
+                  <div className="flex items-center gap-2 border-b border-gray-200 px-4 py-3 text-sm font-semibold text-gray-700">
+                    <FaImage className="text-red-500" />
+                    {imageFile
+                      ? "Hasil penyesuaian gambar · 1200 × 756 px"
+                      : "Gambar cabang saat ini"}
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => setImagePreviewOpen(true)}
+                    className="relative block h-40 w-full bg-white p-3 transition hover:bg-gray-100"
+                    aria-label="Buka preview penuh gambar cabang"
+                  >
+                    <Image
+                      src={imagePreview}
+                      alt="Preview gambar cabang"
+                      fill
+                      unoptimized
+                      className="object-contain p-3"
+                    />
+                    <span className="absolute bottom-2 right-2 rounded-lg bg-black/65 px-2.5 py-1 text-xs font-medium text-white">
+                      Klik untuk lihat penuh
+                    </span>
+                  </button>
+                  {imageFile && (
+                    <div className="flex flex-wrap items-center justify-between gap-3 border-t border-gray-200 px-4 py-3">
+                      <p className="min-w-0 truncate text-xs text-gray-500">
+                        {imageFile.name}
+                      </p>
+                      <div className="flex gap-2">
+                        <button
+                          type="button"
+                          onClick={() =>
+                            setPendingImageFile(imageSourceFile || imageFile)
+                          }
+                          className="rounded-lg border border-red-200 bg-white px-3 py-2 text-xs font-semibold text-red-600 transition hover:bg-red-50"
+                        >
+                          Sesuaikan ulang
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setImageFile(null);
+                            setImageSourceFile(null);
+                            setImageUuid(getImageFieldValue(initial?.image));
+                            setImagePreview(initial?.image || null);
+                          }}
+                          className="rounded-lg border border-gray-300 bg-white px-3 py-2 text-xs font-semibold text-gray-600 transition hover:bg-gray-50"
+                        >
+                          Batalkan pilihan
+                        </button>
+                      </div>
+                    </div>
+                  )}
+                </div>
+              )}
 
               {/* Lat & Lng */}
               <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
@@ -545,7 +728,63 @@ export default function AddBranchModal({
             onCancel={handleCancelClose}
           />
         </motion.div>
+        )}
+      </AnimatePresence>
+      {pendingImageFile && (
+        <DocumentImageEditor
+          file={pendingImageFile}
+          outputWidth={1200}
+          outputHeight={756}
+          title="Sesuaikan Gambar Cabang"
+          fileSuffix="branch"
+          onCancel={() => setPendingImageFile(null)}
+          onConfirm={(editedFile) => {
+            setImageSourceFile(pendingImageFile);
+            setImageFile(editedFile);
+            setImageUuid("");
+            setPendingImageFile(null);
+            setError(null);
+          }}
+        />
       )}
-    </AnimatePresence>
+      <AnimatePresence>
+        {imagePreviewOpen && imagePreview && (
+          <motion.div
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            className="fixed inset-0 z-[80] flex items-center justify-center bg-black/85 p-4 backdrop-blur-sm"
+            onClick={(event) => {
+              if (event.target === event.currentTarget) {
+                setImagePreviewOpen(false);
+              }
+            }}
+          >
+            <motion.div
+              initial={{ opacity: 0, scale: 0.96 }}
+              animate={{ opacity: 1, scale: 1 }}
+              exit={{ opacity: 0, scale: 0.96 }}
+              className="relative h-[85vh] w-full max-w-6xl overflow-hidden rounded-2xl bg-black shadow-2xl"
+            >
+              <button
+                type="button"
+                onClick={() => setImagePreviewOpen(false)}
+                className="absolute right-4 top-4 z-10 rounded-full bg-white/90 p-2.5 text-gray-700 shadow-lg transition hover:bg-white"
+                aria-label="Tutup preview penuh"
+              >
+                <FaTimes className="h-5 w-5" />
+              </button>
+              <Image
+                src={imagePreview}
+                alt="Preview penuh hasil penyesuaian gambar cabang"
+                fill
+                unoptimized
+                className="object-contain"
+              />
+            </motion.div>
+          </motion.div>
+        )}
+      </AnimatePresence>
+    </>
   );
 }

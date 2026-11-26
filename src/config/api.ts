@@ -71,6 +71,7 @@ export const API_CONFIG = {
     LOYALTY_PERIOD: "/api/resource/loyalty_period",
     LOYALTY_RULE: "/api/resource/loyalty_rule",
     LOYALTY_RULE_DETAIL: "/api/resource/loyalty_rule_detail",
+    LOYALTY_LEVEL: "/api/resource/loyalty_level",
     LOYALTY_REWARD_TYPE: "/api/resource/loyalty_reward_type",
     LOYALTY_REWARD_CATEGORY: "/api/resource/loyalty_reward_category",
     LOYALTY_REWARD_PARTNER: "/api/resource/loyalty_reward_partner",
@@ -87,6 +88,18 @@ export const API_CONFIG = {
     LOYALTY_REDEMPTION_DETAIL: "/api/resource/loyalty_redemption_detail",
     LOYALTY_REDEMPTION_STATUS_HISTORY:
       "/api/resource/loyalty_redemption_status_history",
+
+    // Rewards & Benefits
+    PROGRAM: "/api/resource/program",
+    PROGRAM_PARTICIPANT: "/api/resource/program_participant",
+    PROGRAM_AWARD: "/api/resource/program_award",
+    PROMO: "/api/resource/promo",
+    PROMO_APPLICATION: "/api/resource/promo_application",
+    VOUCHER_TEMPLATE: "/api/resource/voucher_template",
+    VOUCHER_DISTRIBUTION_BATCH:
+      "/api/resource/voucher_distribution_batch",
+    CUSTOMER_VOUCHER: "/api/resource/customer_voucher",
+    VOUCHER_USAGE: "/api/resource/voucher_usage",
 
     // Customer Management - GP/GC/BC
     GLOBAL_PARTY: "/api/resource/ekatalog_global_party",

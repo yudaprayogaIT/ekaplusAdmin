@@ -12,6 +12,7 @@ import {
   FaLock,
   FaClock,
   FaHistory,
+  FaImage,
 } from "react-icons/fa";
 import Image from "next/image";
 import type { Branch } from "./BranchList";
@@ -147,6 +148,7 @@ export default function BranchDetailModal({
                     <InfoField label="Kota" value={branch.city} />
                     <InfoField label="Pulau" value={branch.island} />
                     <InfoField label="Area" value={branch.area} />
+                    <InfoField label="Nomor Telepon" value={branch.phone} />
                     <InfoField
                       label="Status"
                       value={branch.disabled === 0 ? "Aktif" : "Nonaktif"}
@@ -199,6 +201,31 @@ export default function BranchDetailModal({
                 </section>
 
                 <div className="space-y-5">
+                  {branch.image && (
+                    <section className="overflow-hidden rounded-[28px] border border-slate-200 bg-white shadow-sm">
+                      <div className="flex items-center gap-3 p-6 pb-4">
+                        <FaImage className="h-5 w-5 text-red-500" />
+                        <div>
+                          <p className="text-[11px] font-bold uppercase tracking-[0.24em] text-red-500">
+                            Gambar
+                          </p>
+                          <h3 className="text-xl font-bold text-slate-900">
+                            Foto Cabang
+                          </h3>
+                        </div>
+                      </div>
+                      <div className="relative h-64 w-full bg-slate-100">
+                        <Image
+                          src={branch.image}
+                          alt={`Foto ${branch.branch_name}`}
+                          fill
+                          unoptimized
+                          className="object-cover"
+                        />
+                      </div>
+                    </section>
+                  )}
+
                   <section className="rounded-[28px] border border-slate-200 bg-white p-6 shadow-sm">
                     <div className="mb-4 flex items-center gap-3">
                       <FaMapMarkerAlt className="h-5 w-5 text-red-500" />
