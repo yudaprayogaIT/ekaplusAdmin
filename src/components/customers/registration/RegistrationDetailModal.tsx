@@ -19,6 +19,7 @@ import {
   FaLink,
   FaDatabase,
   FaSyncAlt,
+  FaPrint,
 } from "react-icons/fa";
 import { useAuth } from "@/contexts/AuthContext";
 import { API_CONFIG, apiFetch, getFileUrl, getQueryUrl } from "@/config/api";
@@ -48,8 +49,10 @@ interface RegistrationDetailModalProps {
   onEdit?: () => void;
   onSync?: (registration: CustomerRegistration) => void;
   onRollback?: (registration: CustomerRegistration) => void;
+  onResetPrint?: (registration: CustomerRegistration) => void;
   isSyncing?: boolean;
   isRollbacking?: boolean;
+  isResettingPrint?: boolean;
   syncLabel?: string;
   syncReadOnly?: boolean;
   rollbackLabel?: string;
@@ -381,8 +384,10 @@ export function RegistrationDetailModal({
   onEdit,
   onSync,
   onRollback,
+  onResetPrint,
   isSyncing = false,
   isRollbacking = false,
+  isResettingPrint = false,
   syncLabel = "Sync",
   syncReadOnly = false,
   rollbackLabel = "Rollback",
@@ -1023,7 +1028,7 @@ export function RegistrationDetailModal({
                   </p>
                 </div>
               </div>
-              <div className="flex items-center gap-3">
+              <div className="flex flex-wrap items-center justify-end gap-3">
                 {registration.sync_info?.saga_status ? (
                   <span className="px-3 py-1.5 rounded-full text-sm font-semibold border-2 bg-white text-blue-700 border-blue-200">
                     Saga: {registration.sync_info.saga_status}
@@ -1083,6 +1088,24 @@ export function RegistrationDetailModal({
                     </span>
                   </button>
                 )}
+                {!demoMode && onResetPrint ? (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      if (!isResettingPrint) onResetPrint(registration);
+                    }}
+                    disabled={isResettingPrint}
+                    className="inline-flex items-center gap-2 rounded-full border-2 border-amber-200 bg-white px-3 py-1.5 text-sm font-semibold text-amber-700 transition-all hover:bg-amber-50 disabled:cursor-not-allowed disabled:bg-gray-100 disabled:text-gray-500"
+                    title="Kosongkan print_by dan print_date"
+                  >
+                    <FaPrint
+                      className={isResettingPrint ? "animate-pulse" : ""}
+                    />
+                    <span>
+                      {isResettingPrint ? "Resetting..." : "Reset Print"}
+                    </span>
+                  </button>
+                ) : null}
                 <button
                   onClick={onClose}
                   className="rounded-xl p-2 hover:bg-white/20 transition-colors"

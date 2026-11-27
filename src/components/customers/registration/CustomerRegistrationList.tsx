@@ -13,6 +13,7 @@ import { RegistrationDetailModal } from "./RegistrationDetailModal";
 import { ApproveRegistrationModal } from "./ApproveRegistrationModal";
 import { RejectRegistrationModal } from "./RejectRegistrationModal";
 import ActionResultModal from "@/components/ui/ActionResultModal";
+import ConfirmDialog from "@/components/ui/ConfirmDialog";
 import type { CustomerRegistration } from "@/types/customerRegistration";
 import {
   FaSearch,
@@ -343,6 +344,11 @@ export function CustomerRegistrationList() {
   const [rollbackingIds, setRollbackingIds] = useState<Record<string, boolean>>(
     {},
   );
+  const [resettingPrintIds, setResettingPrintIds] = useState<
+    Record<string, boolean>
+  >({});
+  const [pendingPrintReset, setPendingPrintReset] =
+    useState<CustomerRegistration | null>(null);
   const [approveTourActive, setApproveTourActive] = useState(false);
   const [tourRegistration, setTourRegistration] =
     useState<CustomerRegistration>(customerRegistrationApproveTourDummy);
@@ -1720,6 +1726,67 @@ export function CustomerRegistrationList() {
     }
   };
 
+  const handleResetPrint = async (registration: CustomerRegistration) => {
+    if (!token) return;
+
+    setResettingPrintIds((prev) => ({ ...prev, [registration.id]: true }));
+
+    try {
+      const response = await apiFetch(
+        getQueryUrl(
+          `${API_CONFIG.ENDPOINTS.CUSTOMER_REGISTER}/${registration.id}`,
+          { fields: ["*"] },
+        ),
+        {
+          method: "PUT",
+          cache: "no-store",
+          body: JSON.stringify({
+            print_date: null,
+            print_by: null,
+          }),
+        },
+        token,
+      );
+
+      if (!response.ok) {
+        let serverMessage = "";
+        try {
+          const json = await response.json();
+          if (typeof json?.message === "string") {
+            serverMessage = json.message;
+          }
+        } catch {}
+        throw new Error(
+          `HTTP ${response.status}${serverMessage ? `: ${serverMessage}` : ""}`,
+        );
+      }
+
+      await refreshList();
+      setResultModal({
+        isOpen: true,
+        type: "success",
+        title: "Reset Print Berhasil",
+        message: `Data print untuk "${registration.company.name}" berhasil direset.`,
+        description: "Field print_by dan print_date telah dikosongkan.",
+      });
+    } catch (resetError) {
+      setResultModal({
+        isOpen: true,
+        type: "error",
+        title: "Reset Print Gagal",
+        message:
+          resetError instanceof Error
+            ? resetError.message
+            : "Terjadi kesalahan saat mereset data print.",
+      });
+    } finally {
+      setResettingPrintIds((prev) => ({
+        ...prev,
+        [registration.id]: false,
+      }));
+    }
+  };
+
   // Loading state
   if (loading && !hasLoadedOnceRef.current) {
     return (
@@ -1980,6 +2047,7 @@ export function CustomerRegistrationList() {
         onReject={handleReject}
         onSync={(registration) => handleSync(registration)}
         onRollback={(registration) => handleRollback(registration)}
+        onResetPrint={(registration) => setPendingPrintReset(registration)}
         isSyncing={
           selectedRegistration
             ? Boolean(syncingIds[selectedRegistration.id])
@@ -1988,6 +2056,11 @@ export function CustomerRegistrationList() {
         isRollbacking={
           selectedRegistration
             ? Boolean(rollbackingIds[selectedRegistration.id])
+            : false
+        }
+        isResettingPrint={
+          selectedRegistration
+            ? Boolean(resettingPrintIds[selectedRegistration.id])
             : false
         }
         syncLabel={
@@ -2038,6 +2111,22 @@ export function CustomerRegistrationList() {
         description={resultModal?.description}
         details={resultModal?.details}
         onClose={() => setResultModal(null)}
+      />
+
+      <ConfirmDialog
+        open={pendingPrintReset !== null}
+        title="Reset Data Print?"
+        description={`Print By dan Print Date untuk "${pendingPrintReset?.company.name || "-"}" akan dikosongkan.`}
+        confirmLabel="Reset Print"
+        cancelLabel="Batal"
+        variant="warning"
+        onCancel={() => setPendingPrintReset(null)}
+        onConfirm={() => {
+          if (!pendingPrintReset) return;
+          const registration = pendingPrintReset;
+          setPendingPrintReset(null);
+          void handleResetPrint(registration);
+        }}
       />
     </div>
   );
