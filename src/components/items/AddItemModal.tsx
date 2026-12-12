@@ -459,8 +459,14 @@ export default function AddItemModal({
         formData.append(`branches[${index}][branch]`, String(branchId));
       });
 
-      formData.append("status", "Draft");
-      formData.append("docstatus", "0");
+      const status = initial
+        ? disabled === 1
+          ? "Disabled"
+          : "Enabled"
+        : "Draft";
+      const docstatus = initial ? (disabled === 1 ? "2" : "1") : "0";
+      formData.append("status", status);
+      formData.append("docstatus", docstatus);
       formData.append("disabled", String(disabled));
 
       // Optional fields
@@ -866,8 +872,8 @@ export default function AddItemModal({
                     onChange={(e) => setDisabled(Number(e.target.value))}
                     className="w-full px-4 py-3 border-2 border-gray-200 rounded-xl focus:ring-2 focus:ring-red-500 focus:border-red-500 transition-all"
                   >
-                    <option value={0}>Aktif</option>
-                    <option value={1}>Nonaktif</option>
+                    <option value={0}>Enabled</option>
+                    <option value={1}>Disabled</option>
                   </select>
                 </div>
               </div>

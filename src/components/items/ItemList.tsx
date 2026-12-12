@@ -518,6 +518,8 @@ export default function ItemList() {
         "diameter",
         "compression_rate",
         "disabled",
+        "status",
+        "docstatus",
       ],
       limit: itemsPerPage,
       page: page,
@@ -612,7 +614,8 @@ export default function ItemList() {
         description: item.item_desc || undefined,
         item_desc: item.item_desc || undefined,
         disabled: item.disabled,
-        status: item.disabled === 0 ? "Aktif" : "Nonaktif",
+        status:
+          item.status || (item.disabled === 0 ? "Enabled" : "Disabled"),
         docstatus: item.docstatus ?? 0,
         created_at: item.created_at,
         updated_at: item.updated_at,

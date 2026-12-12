@@ -541,7 +541,7 @@ export default function ItemDetailModal({
                     }`}
                   >
                     <span className="h-1.5 w-1.5 rounded-full bg-white" />
-                    {item.disabled === 0 ? "Aktif" : "Nonaktif"}
+                    {item.disabled === 0 ? "Enabled" : "Disabled"}
                   </span>
                 </div>
                 <h2

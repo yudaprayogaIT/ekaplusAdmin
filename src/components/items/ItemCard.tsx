@@ -78,7 +78,7 @@ export default function ItemCard({
                 : "bg-red-100 text-red-700"
             }`}
           >
-            {item.disabled === 0 ? "Aktif" : "Nonaktif"}
+            {item.disabled === 0 ? "Enabled" : "Disabled"}
           </span>
         </div>
         <span className="truncate text-gray-600" title={item.category || "-"}>
@@ -152,7 +152,7 @@ export default function ItemCard({
               item.disabled === 0 ? "bg-emerald-500/90" : "bg-red-500/90"
             }`}
           >
-            {item.disabled === 0 ? "Aktif" : "Nonaktif"}
+            {item.disabled === 0 ? "Enabled" : "Disabled"}
           </span>
         </div>
       </div>
