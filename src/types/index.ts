@@ -3,9 +3,21 @@
 export type Branch = {
   id: number;
   name: string;
+  branch_name?: string;
   address: string;
   city: string;
-  // image?: string; // TODO: aktifkan setelah backend Branch selesai dibuild.
+  lat?: number;
+  lng?: number;
+  island?: string;
+  area?: string;
+  url?: string;
+  token?: string;
+  warehouse?: string;
+  image?: string | null;
+  phone?: string;
+  email?: string;
+  alias?: string;
+  disabled?: number;
 };
 
 export type Category = {

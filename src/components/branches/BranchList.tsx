@@ -41,7 +41,10 @@ export type Branch = {
   area: string;
   url: string;
   token: string;
+  warehouse: string;
   phone: string;
+  email: string;
+  alias: string;
   disabled: number;
   image?: string | null;
   created_at?: string;
@@ -68,7 +71,10 @@ type BranchAPIResponse = {
     area: string;
     url: string;
     token: string;
+    warehouse?: string | null;
     phone?: string | null;
+    email?: string | null;
+    alias?: string | null;
     image?: string | null;
     disabled: number;
     created_at: string;
@@ -97,7 +103,10 @@ function mapBranchRow(item: BranchAPIRow): Branch {
     area: item.area,
     url: item.url,
     token: item.token,
+    warehouse: item.warehouse || "",
     phone: item.phone || "",
+    email: item.email || "",
+    alias: item.alias || "",
     image: getFileUrl(item.image) || item.image || null,
     disabled: item.disabled,
     created_at: item.created_at,
@@ -543,6 +552,9 @@ export default function BranchList() {
         b.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
         b.branch_name.toLowerCase().includes(searchQuery.toLowerCase()) ||
         b.city.toLowerCase().includes(searchQuery.toLowerCase()) ||
+        b.alias.toLowerCase().includes(searchQuery.toLowerCase()) ||
+        b.email.toLowerCase().includes(searchQuery.toLowerCase()) ||
+        b.warehouse.toLowerCase().includes(searchQuery.toLowerCase()) ||
         b.address.toLowerCase().includes(searchQuery.toLowerCase()),
     );
   }

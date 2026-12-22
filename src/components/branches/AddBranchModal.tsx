@@ -35,19 +35,47 @@ type Branch = {
   area: string; // Changed from 'wilayah' to match API
   url: string;
   token: string;
+  warehouse?: string | null;
   phone: string;
+  email?: string | null;
+  alias?: string | null;
   disabled: number;
   image?: string | null;
 };
 
 const ISLAND_OPTIONS = [
-  "Sumatra",
   "Jawa",
+  "Sumatra",
   "Kalimantan",
   "Sulawesi",
+  "Bali",
   "Nusa Tenggara",
   "Papua",
   "Maluku",
+  "Riau",
+  "Kepulauan Bangka Belitung",
+  "Kepulauan Seribu",
+  "Madura",
+  "Lombok",
+  "Sumbawa",
+  "Flores",
+  "Timor",
+  "Halmahera",
+  "Seram",
+  "Buru",
+  "Ternate",
+  "Tidore",
+  "Natuna",
+  "Anambas",
+  "Simeulue",
+  "Mentawai",
+  "Nias",
+  "Bangka",
+  "Belitung",
+  "Biak",
+  "Yapen",
+  "Misool",
+  "Waigeo",
 ];
 const AREA_OPTIONS = ["Barat", "Timur"];
 
@@ -77,7 +105,10 @@ export default function AddBranchModal({
   const [area, setArea] = useState("Barat");
   const [url, setUrl] = useState("");
   const [token, setToken] = useState("");
+  const [warehouse, setWarehouse] = useState("");
   const [phone, setPhone] = useState("");
+  const [email, setEmail] = useState("");
+  const [alias, setAlias] = useState("");
   const [imageUuid, setImageUuid] = useState("");
   const [imageFile, setImageFile] = useState<File | null>(null);
   const [imageSourceFile, setImageSourceFile] = useState<File | null>(null);
@@ -100,7 +131,10 @@ export default function AddBranchModal({
     area: "Barat",
     url: "",
     token: "",
+    warehouse: "",
     phone: "",
+    email: "",
+    alias: "",
     disabled: 0,
   });
 
@@ -116,7 +150,10 @@ export default function AddBranchModal({
     area !== initialState.area ||
     url !== initialState.url ||
     token !== initialState.token ||
+    warehouse !== initialState.warehouse ||
     phone !== initialState.phone ||
+    email !== initialState.email ||
+    alias !== initialState.alias ||
     imageFile !== null ||
     disabled !== initialState.disabled;
 
@@ -137,7 +174,10 @@ export default function AddBranchModal({
       setArea(initial.area ?? "Barat");
       setUrl(initial.url ?? "");
       setToken(initial.token ?? "");
+      setWarehouse(initial.warehouse ?? "");
       setPhone(initial.phone ?? "");
+      setEmail(initial.email ?? "");
+      setAlias(initial.alias ?? "");
       const imageUrl = initial.image ?? "";
       setImageUuid(getImageFieldValue(imageUrl));
       setImagePreview(imageUrl || null);
@@ -159,7 +199,10 @@ export default function AddBranchModal({
         area: initial.area ?? "Barat",
         url: initial.url ?? "",
         token: initial.token ?? "",
+        warehouse: initial.warehouse ?? "",
         phone: initial.phone ?? "",
+        email: initial.email ?? "",
+        alias: initial.alias ?? "",
         disabled: initial.disabled ?? 0,
       });
     } else {
@@ -173,7 +216,10 @@ export default function AddBranchModal({
       setArea("Barat");
       setUrl("");
       setToken("");
+      setWarehouse("");
       setPhone("");
+      setEmail("");
+      setAlias("");
       setImageUuid("");
       setImagePreview(null);
       setImageFile(null);
@@ -194,7 +240,10 @@ export default function AddBranchModal({
         area: "Barat",
         url: "",
         token: "",
+        warehouse: "",
         phone: "",
+        email: "",
+        alias: "",
         disabled: 0,
       });
     }
@@ -269,7 +318,10 @@ export default function AddBranchModal({
       formData.append("area", area);
       formData.append("url", url.trim());
       formData.append("token", token.trim());
+      formData.append("warehouse", warehouse.trim());
       formData.append("phone", phone.trim());
+      formData.append("email", email.trim());
+      formData.append("alias", alias.trim());
       formData.append("disabled", disabled.toString());
       if (imageFile) {
         formData.append("image", imageFile);
@@ -289,7 +341,7 @@ export default function AddBranchModal({
             method: "PUT",
             headers,
             body: formData,
-          }
+          },
         );
       } else {
         // CREATE new branch
@@ -303,7 +355,7 @@ export default function AddBranchModal({
       if (!response.ok) {
         const errorData = await response.json().catch(() => ({}));
         throw new Error(
-          errorData.message || `Failed to save branch (${response.status})`
+          errorData.message || `Failed to save branch (${response.status})`,
         );
       }
 
@@ -326,408 +378,450 @@ export default function AddBranchModal({
     <>
       <AnimatePresence>
         {open && (
-        <motion.div
-          initial={{ opacity: 0 }}
-          animate={{ opacity: 1 }}
-          exit={{ opacity: 0 }}
-          className="fixed inset-0 z-50 flex items-center justify-center p-4"
-        >
-          <div
-            className="absolute inset-0 bg-black/50 backdrop-blur-sm"
-            onClick={handleClose}
-          />
-
           <motion.div
-            initial={{ scale: 0.9, opacity: 0, y: 20 }}
-            animate={{ scale: 1, opacity: 1, y: 0 }}
-            exit={{ scale: 0.9, opacity: 0, y: 20 }}
-            transition={{ type: "spring", duration: 0.3 }}
-            className="bg-white rounded-3xl shadow-2xl w-full max-w-4xl max-h-[90vh] overflow-hidden z-10"
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            className="fixed inset-0 z-50 flex items-center justify-center p-4"
           >
-            {/* Header */}
-            <div className="bg-gradient-to-r from-red-500 to-red-600 px-6 py-6 text-white relative overflow-hidden">
-              <div className="absolute top-0 right-0 w-64 h-64 bg-white/10 rounded-full -mr-32 -mt-32" />
-              <div className="absolute bottom-0 left-0 w-48 h-48 bg-black/10 rounded-full -ml-24 -mb-24" />
+            <div
+              className="absolute inset-0 bg-black/50 backdrop-blur-sm"
+              onClick={handleClose}
+            />
 
-              <div className="relative flex items-center justify-between">
-                <div>
-                  <h3 className="text-2xl font-bold mb-1">
-                    {initial ? "Edit Cabang" : "Tambah Cabang Baru"}
-                  </h3>
-                  <p className="text-red-100 text-sm">
-                    {initial
-                      ? "Perbarui informasi cabang"
-                      : "Lengkapi form untuk menambahkan cabang"}
-                  </p>
-                  <p className="text-red-200 text-xs mt-1 opacity-80">
-                    💡 Tekan{" "}
-                    <kbd className="px-1.5 py-0.5 bg-white/20 rounded text-xs">
-                      Ctrl+S
-                    </kbd>{" "}
-                    untuk simpan atau{" "}
-                    <kbd className="px-1.5 py-0.5 bg-white/20 rounded text-xs">
-                      Esc
-                    </kbd>{" "}
-                    untuk batal
-                  </p>
-                </div>
-                <button
-                  onClick={handleClose}
-                  disabled={saving}
-                  className="p-2 hover:bg-white/20 rounded-xl transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
-                >
-                  <FaTimes className="w-6 h-6" />
-                </button>
-              </div>
-            </div>
-
-            {/* Form */}
-            <form
-              onSubmit={submit}
-              className="p-6 space-y-6 max-h-[calc(90vh-140px)] overflow-y-auto"
+            <motion.div
+              initial={{ scale: 0.9, opacity: 0, y: 20 }}
+              animate={{ scale: 1, opacity: 1, y: 0 }}
+              exit={{ scale: 0.9, opacity: 0, y: 20 }}
+              transition={{ type: "spring", duration: 0.3 }}
+              className="z-10 max-h-[92vh] w-full max-w-5xl overflow-hidden rounded-3xl bg-white shadow-2xl"
             >
-              {/* Error Message */}
-              {error && (
-                <div className="bg-red-50 border-2 border-red-200 rounded-xl p-4">
-                  <p className="text-sm text-red-600 font-medium">{error}</p>
-                </div>
-              )}
+              {/* Header */}
+              <div className="bg-gradient-to-r from-red-500 to-red-600 px-6 py-6 text-white relative overflow-hidden">
+                <div className="absolute top-0 right-0 w-64 h-64 bg-white/10 rounded-full -mr-32 -mt-32" />
+                <div className="absolute bottom-0 left-0 w-48 h-48 bg-black/10 rounded-full -ml-24 -mb-24" />
 
-              {/* Name, Branch Name & City */}
-              <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-                <div>
-                  <label className="block text-sm font-semibold text-gray-700 mb-2">
-                    Name <span className="text-red-500">*</span>
-                  </label>
-                  <input
-                    value={name}
-                    onChange={(e) => setName(e.target.value)}
-                    className="w-full px-4 py-3 border-2 border-gray-200 rounded-xl focus:ring-2 focus:ring-red-500 focus:border-red-500 transition-all"
-                    placeholder="branch-jakarta"
-                    required
-                  />
-                </div>
-
-                <div>
-                  <label className="block text-sm font-semibold text-gray-700 mb-2">
-                    Nama Cabang <span className="text-red-500">*</span>
-                  </label>
-                  <input
-                    value={branchName}
-                    onChange={(e) => setBranchName(e.target.value)}
-                    className="w-full px-4 py-3 border-2 border-gray-200 rounded-xl focus:ring-2 focus:ring-red-500 focus:border-red-500 transition-all"
-                    placeholder="Ekatunggal Tunas Mandiri"
-                    required
-                  />
-                </div>
-
-                <div>
-                  <label className="block text-sm font-semibold text-gray-700 mb-2">
-                    Kota <span className="text-red-500">*</span>
-                  </label>
-                  <input
-                    value={city}
-                    onChange={(e) => setCity(e.target.value)}
-                    className="w-full px-4 py-3 border-2 border-gray-200 rounded-xl focus:ring-2 focus:ring-red-500 focus:border-red-500 transition-all"
-                    placeholder="Bogor"
-                    required
-                  />
-                </div>
-              </div>
-
-              {/* Address */}
-              <div>
-                <label className="block text-sm font-semibold text-gray-700 mb-2">
-                  Alamat <span className="text-red-500">*</span>
-                </label>
-                <textarea
-                  value={address}
-                  onChange={(e) => setAddress(e.target.value)}
-                  className="w-full px-4 py-3 border-2 border-gray-200 rounded-xl focus:ring-2 focus:ring-red-500 focus:border-red-500 transition-all resize-none"
-                  rows={3}
-                  placeholder="Jl. Pahlawan No.29A, Sanja..."
-                  required
-                />
-              </div>
-
-              {/* Phone & Image */}
-              <div className="grid grid-cols-1 gap-6 md:grid-cols-2">
-                <div>
-                  <label className="mb-2 block text-sm font-semibold text-gray-700">
-                    Nomor Telepon
-                  </label>
-                  <div className="relative">
-                    <FaPhone className="absolute left-4 top-1/2 -translate-y-1/2 text-gray-400" />
-                    <input
-                      value={phone}
-                      onChange={(e) => setPhone(e.target.value)}
-                      type="tel"
-                      className="w-full rounded-xl border-2 border-gray-200 py-3 pl-11 pr-4 transition-all focus:border-red-500 focus:ring-2 focus:ring-red-500"
-                      placeholder="021 1234 5678"
-                    />
-                  </div>
-                </div>
-
-                <div>
-                  <label className="mb-2 block text-sm font-semibold text-gray-700">
-                    Gambar Cabang
-                  </label>
-                  <label className="flex cursor-pointer items-center justify-center gap-3 rounded-xl border-2 border-dashed border-gray-300 px-5 py-3 transition-all hover:border-red-500 hover:bg-red-50">
-                    <FaUpload className="text-gray-400" />
-                    <span className="truncate text-sm font-medium text-gray-700">
-                      {imageFile
-                        ? "Pilih gambar pengganti"
-                        : "Pilih dan sesuaikan gambar"}
-                    </span>
-                    <input
-                      type="file"
-                      accept="image/png,image/jpeg,image/webp"
-                      className="hidden"
-                      disabled={saving}
-                      onChange={(e) => {
-                        const file = e.target.files?.[0];
-                        if (!file) return;
-                        if (file.size > 5 * 1024 * 1024) {
-                          setError("Ukuran gambar terlalu besar. Maksimal 5 MB.");
-                          e.target.value = "";
-                          return;
-                        }
-                        if (
-                          !["image/png", "image/jpeg", "image/webp"].includes(
-                            file.type,
-                          )
-                        ) {
-                          setError(
-                            "Gunakan gambar berformat PNG, JPG, atau WebP.",
-                          );
-                          e.target.value = "";
-                          return;
-                        }
-                        setPendingImageFile(file);
-                        setError(null);
-                        e.target.value = "";
-                      }}
-                    />
-                  </label>
-                </div>
-              </div>
-
-              {imagePreview && (
-                <div className="w-full max-w-lg overflow-hidden rounded-2xl border-2 border-gray-200 bg-gray-50">
-                  <div className="flex items-center gap-2 border-b border-gray-200 px-4 py-3 text-sm font-semibold text-gray-700">
-                    <FaImage className="text-red-500" />
-                    {imageFile
-                      ? "Hasil penyesuaian gambar · 1200 × 756 px"
-                      : "Gambar cabang saat ini"}
+                <div className="relative flex items-center justify-between">
+                  <div>
+                    <h3 className="text-2xl font-bold mb-1">
+                      {initial ? "Edit Cabang" : "Tambah Cabang Baru"}
+                    </h3>
+                    <p className="text-red-100 text-sm">
+                      {initial
+                        ? "Perbarui informasi cabang"
+                        : "Lengkapi form untuk menambahkan cabang"}
+                    </p>
+                    <p className="text-red-200 text-xs mt-1 opacity-80">
+                      💡 Tekan{" "}
+                      <kbd className="px-1.5 py-0.5 bg-white/20 rounded text-xs">
+                        Ctrl+S
+                      </kbd>{" "}
+                      untuk simpan atau{" "}
+                      <kbd className="px-1.5 py-0.5 bg-white/20 rounded text-xs">
+                        Esc
+                      </kbd>{" "}
+                      untuk batal
+                    </p>
                   </div>
                   <button
-                    type="button"
-                    onClick={() => setImagePreviewOpen(true)}
-                    className="relative block h-40 w-full bg-white p-3 transition hover:bg-gray-100"
-                    aria-label="Buka preview penuh gambar cabang"
+                    onClick={handleClose}
+                    disabled={saving}
+                    className="p-2 hover:bg-white/20 rounded-xl transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
                   >
-                    <Image
-                      src={imagePreview}
-                      alt="Preview gambar cabang"
-                      fill
-                      unoptimized
-                      className="object-contain p-3"
-                    />
-                    <span className="absolute bottom-2 right-2 rounded-lg bg-black/65 px-2.5 py-1 text-xs font-medium text-white">
-                      Klik untuk lihat penuh
-                    </span>
+                    <FaTimes className="w-6 h-6" />
                   </button>
-                  {imageFile && (
-                    <div className="flex flex-wrap items-center justify-between gap-3 border-t border-gray-200 px-4 py-3">
-                      <p className="min-w-0 truncate text-xs text-gray-500">
-                        {imageFile.name}
-                      </p>
-                      <div className="flex gap-2">
-                        <button
-                          type="button"
-                          onClick={() =>
-                            setPendingImageFile(imageSourceFile || imageFile)
-                          }
-                          className="rounded-lg border border-red-200 bg-white px-3 py-2 text-xs font-semibold text-red-600 transition hover:bg-red-50"
-                        >
-                          Sesuaikan ulang
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => {
-                            setImageFile(null);
-                            setImageSourceFile(null);
-                            setImageUuid(getImageFieldValue(initial?.image));
-                            setImagePreview(initial?.image || null);
-                          }}
-                          className="rounded-lg border border-gray-300 bg-white px-3 py-2 text-xs font-semibold text-gray-600 transition hover:bg-gray-50"
-                        >
-                          Batalkan pilihan
-                        </button>
-                      </div>
-                    </div>
-                  )}
                 </div>
-              )}
+              </div>
 
-              {/* Lat & Lng */}
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-                <div>
-                  <label className="block text-sm font-semibold text-gray-700 mb-2">
-                    Latitude <span className="text-red-500">*</span>
-                  </label>
-                  <div className="relative">
-                    <FaMapMarkerAlt className="absolute left-4 top-1/2 -translate-y-1/2 text-gray-400" />
+              {/* Form */}
+              <form
+                onSubmit={submit}
+                className="max-h-[calc(92vh-148px)] space-y-6 overflow-y-auto p-5 md:p-7"
+              >
+                {/* Error Message */}
+                {error && (
+                  <div className="bg-red-50 border-2 border-red-200 rounded-xl p-4">
+                    <p className="text-sm text-red-600 font-medium">{error}</p>
+                  </div>
+                )}
+
+                {/* Name, Branch Name & City */}
+                <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+                  <div>
+                    <label className="block text-sm font-semibold text-gray-700 mb-2">
+                      Name <span className="text-red-500">*</span>
+                    </label>
                     <input
-                      value={lat}
-                      onChange={(e) => setLat(e.target.value)}
-                      type="number"
-                      step="any"
-                      className="w-full pl-11 pr-4 py-3 border-2 border-gray-200 rounded-xl focus:ring-2 focus:ring-red-500 focus:border-red-500 transition-all"
-                      placeholder="3.5262415"
+                      value={name}
+                      onChange={(e) => setName(e.target.value)}
+                      className="w-full px-4 py-3 border-2 border-gray-200 rounded-xl focus:ring-2 focus:ring-red-500 focus:border-red-500 transition-all"
+                      placeholder="branch-jakarta"
+                      required
+                    />
+                  </div>
+
+                  <div>
+                    <label className="block text-sm font-semibold text-gray-700 mb-2">
+                      Nama Cabang <span className="text-red-500">*</span>
+                    </label>
+                    <input
+                      value={branchName}
+                      onChange={(e) => setBranchName(e.target.value)}
+                      className="w-full px-4 py-3 border-2 border-gray-200 rounded-xl focus:ring-2 focus:ring-red-500 focus:border-red-500 transition-all"
+                      placeholder="Ekatunggal Tunas Mandiri"
+                      required
+                    />
+                  </div>
+
+                  <div>
+                    <label className="block text-sm font-semibold text-gray-700 mb-2">
+                      Kota <span className="text-red-500">*</span>
+                    </label>
+                    <input
+                      value={city}
+                      onChange={(e) => setCity(e.target.value)}
+                      className="w-full px-4 py-3 border-2 border-gray-200 rounded-xl focus:ring-2 focus:ring-red-500 focus:border-red-500 transition-all"
+                      placeholder="Bogor"
                       required
                     />
                   </div>
                 </div>
 
+                {/* Address */}
                 <div>
                   <label className="block text-sm font-semibold text-gray-700 mb-2">
-                    Longitude <span className="text-red-500">*</span>
+                    Alamat <span className="text-red-500">*</span>
                   </label>
-                  <div className="relative">
-                    <FaMapMarkerAlt className="absolute left-4 top-1/2 -translate-y-1/2 text-gray-400" />
-                    <input
-                      value={lng}
-                      onChange={(e) => setLng(e.target.value)}
-                      type="number"
-                      step="any"
-                      className="w-full pl-11 pr-4 py-3 border-2 border-gray-200 rounded-xl focus:ring-2 focus:ring-red-500 focus:border-red-500 transition-all"
-                      placeholder="98.78782"
-                      required
-                    />
-                  </div>
-                </div>
-              </div>
-
-              {/* Island & Area */}
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-                <div>
-                  <label className="block text-sm font-semibold text-gray-700 mb-2">
-                    Pulau <span className="text-red-500">*</span>
-                  </label>
-                  <select
-                    value={island}
-                    onChange={(e) => setIsland(e.target.value)}
-                    className="w-full px-4 py-3 border-2 border-gray-200 rounded-xl focus:ring-2 focus:ring-red-500 focus:border-red-500 transition-all"
-                  >
-                    {ISLAND_OPTIONS.map((p) => (
-                      <option key={p} value={p}>
-                        {p}
-                      </option>
-                    ))}
-                  </select>
-                </div>
-
-                <div>
-                  <label className="block text-sm font-semibold text-gray-700 mb-2">
-                    Area <span className="text-red-500">*</span>
-                  </label>
-                  <select
-                    value={area}
-                    onChange={(e) => setArea(e.target.value)}
-                    className="w-full px-4 py-3 border-2 border-gray-200 rounded-xl focus:ring-2 focus:ring-red-500 focus:border-red-500 transition-all"
-                  >
-                    {AREA_OPTIONS.map((w) => (
-                      <option key={w} value={w}>
-                        {w}
-                      </option>
-                    ))}
-                  </select>
-                </div>
-              </div>
-
-              {/* URL & Token */}
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-                <div>
-                  <label className="block text-sm font-semibold text-gray-700 mb-2">
-                    URL Website
-                  </label>
-                  <div className="relative">
-                    <FaGlobe className="absolute left-4 top-1/2 -translate-y-1/2 text-gray-400" />
-                    <input
-                      value={url}
-                      onChange={(e) => setUrl(e.target.value)}
-                      type="url"
-                      className="w-full pl-11 pr-4 py-3 border-2 border-gray-200 rounded-xl focus:ring-2 focus:ring-red-500 focus:border-red-500 transition-all"
-                      placeholder="https://etm.example.com"
-                    />
-                  </div>
-                </div>
-
-                <div>
-                  <label className="block text-sm font-semibold text-gray-700 mb-2">
-                    API Token
-                  </label>
-                  <input
-                    value={token}
-                    onChange={(e) => setToken(e.target.value)}
-                    className="w-full px-4 py-3 border-2 border-gray-200 rounded-xl focus:ring-2 focus:ring-red-500 focus:border-red-500 transition-all"
-                    placeholder="token:key"
+                  <textarea
+                    value={address}
+                    onChange={(e) => setAddress(e.target.value)}
+                    className="w-full px-4 py-3 border-2 border-gray-200 rounded-xl focus:ring-2 focus:ring-red-500 focus:border-red-500 transition-all resize-none"
+                    rows={3}
+                    placeholder="Jl. Pahlawan No.29A, Sanja..."
+                    required
                   />
                 </div>
-              </div>
 
-              {/* Status */}
-              <div>
-                <label className="block text-sm font-semibold text-gray-700 mb-2">
-                  Status
-                </label>
-                <select
-                  value={disabled}
-                  onChange={(e) => setDisabled(Number(e.target.value))}
-                  className="w-full px-4 py-3 border-2 border-gray-200 rounded-xl focus:ring-2 focus:ring-red-500 focus:border-red-500 transition-all"
-                >
-                  <option value={0}>Aktif</option>
-                  <option value={1}>Nonaktif</option>
-                </select>
-              </div>
+                {/* Contact information */}
+                <section className="rounded-2xl border border-gray-200 bg-gray-50/70 p-5">
+                  <div className="mb-4">
+                    <h4 className="font-bold text-gray-800">Kontak Cabang</h4>
+                    <p className="mt-0.5 text-xs text-gray-500">
+                      Informasi kontak yang dapat dihubungi.
+                    </p>
+                  </div>
+                  <div className="grid grid-cols-1 gap-5 md:grid-cols-3">
+                    <div>
+                      <label className="mb-2 block text-sm font-semibold text-gray-700">
+                        Nomor Telepon
+                      </label>
+                      <div className="relative">
+                        <FaPhone className="absolute left-4 top-1/2 -translate-y-1/2 text-gray-400" />
+                        <input
+                          value={phone}
+                          onChange={(e) => setPhone(e.target.value)}
+                          type="tel"
+                          className="w-full rounded-xl border-2 border-gray-200 bg-white py-3 pl-11 pr-4 transition-all focus:border-red-500 focus:ring-2 focus:ring-red-500"
+                          placeholder="021 1234 5678"
+                        />
+                      </div>
+                    </div>
 
-              {/* Actions */}
-              <div className="flex justify-end gap-3 pt-6 border-t-2 border-gray-100">
-                <button
-                  type="button"
-                  onClick={handleClose}
-                  className="px-3 py-1 md:px-6 md:py-3 border-2 border-gray-300 rounded-xl hover:bg-gray-50 transition-all font-semibold text-gray-700"
-                >
-                  Batal
-                </button>
-                <button
-                  type="submit"
-                  disabled={saving}
-                  className="px-3 py-1 md:px-8 md:py-3 bg-gradient-to-r from-red-500 to-red-600 text-white rounded-xl hover:shadow-xl hover:shadow-red-200 transition-all font-semibold disabled:opacity-50 disabled:cursor-not-allowed flex items-center gap-2"
-                >
-                  {saving ? (
+                    <div>
+                      <label className="mb-2 block text-sm font-semibold text-gray-700">
+                        Email
+                      </label>
+                      <input
+                        value={email}
+                        onChange={(e) => setEmail(e.target.value)}
+                        type="email"
+                        className="w-full rounded-xl border-2 border-gray-200 bg-white px-4 py-3 transition-all focus:border-red-500 focus:ring-2 focus:ring-red-500"
+                        placeholder="branch@example.com"
+                      />
+                    </div>
+
+                    <div>
+                      <label className="mb-2 block text-sm font-semibold text-gray-700">
+                        Alias
+                      </label>
+                      <input
+                        value={alias}
+                        onChange={(e) => setAlias(e.target.value)}
+                        className="w-full rounded-xl border-2 border-gray-200 bg-white px-4 py-3 transition-all focus:border-red-500 focus:ring-2 focus:ring-red-500"
+                        placeholder="Alias cabang"
+                      />
+                    </div>
+                  </div>
+                </section>
+
+                {/* Branch image */}
+                <section className="overflow-hidden rounded-2xl border-2 border-gray-200 bg-gray-50">
+                  <div className="flex flex-col gap-4 border-b border-gray-200 px-5 py-4 sm:flex-row sm:items-center sm:justify-between">
+                    <div>
+                      <div className="flex items-center gap-2 font-bold text-gray-800">
+                        <FaImage className="text-red-500" />
+                        <span>Gambar Cabang</span>
+                      </div>
+                      <p className="mt-1 text-xs text-gray-500">
+                        PNG, JPG, atau WebP. Maksimal 5 MB.
+                      </p>
+                    </div>
+                    <label className="flex cursor-pointer items-center justify-center gap-2 rounded-xl border-2 border-dashed border-gray-300 bg-white px-5 py-2.5 transition-all hover:border-red-500 hover:bg-red-50">
+                      <FaUpload className="text-gray-400" />
+                      <span className="truncate text-sm font-semibold text-gray-700">
+                        {imagePreview ? "Ganti gambar" : "Pilih gambar"}
+                      </span>
+                      <input
+                        type="file"
+                        accept="image/png,image/jpeg,image/webp"
+                        className="hidden"
+                        disabled={saving}
+                        onChange={(e) => {
+                          const file = e.target.files?.[0];
+                          if (!file) return;
+                          if (file.size > 5 * 1024 * 1024) {
+                            setError(
+                              "Ukuran gambar terlalu besar. Maksimal 5 MB.",
+                            );
+                            e.target.value = "";
+                            return;
+                          }
+                          if (
+                            !["image/png", "image/jpeg", "image/webp"].includes(
+                              file.type,
+                            )
+                          ) {
+                            setError(
+                              "Gunakan gambar berformat PNG, JPG, atau WebP.",
+                            );
+                            e.target.value = "";
+                            return;
+                          }
+                          setPendingImageFile(file);
+                          setError(null);
+                          e.target.value = "";
+                        }}
+                      />
+                    </label>
+                  </div>
+
+                  {imagePreview ? (
                     <>
-                      <div className="w-5 h-5 border-2 border-white border-t-transparent rounded-full animate-spin" />
-                      <span>Menyimpan...</span>
+                      <button
+                        type="button"
+                        onClick={() => setImagePreviewOpen(true)}
+                        className="relative block h-56 w-full bg-white transition hover:bg-gray-100 md:h-64"
+                        aria-label="Buka preview penuh gambar cabang"
+                      >
+                        <Image
+                          src={imagePreview}
+                          alt="Preview gambar cabang"
+                          fill
+                          unoptimized
+                          className="object-contain p-4"
+                        />
+                        <span className="absolute bottom-3 right-3 rounded-lg bg-black/65 px-3 py-1.5 text-xs font-medium text-white">
+                          Klik untuk lihat penuh
+                        </span>
+                      </button>
+                      {imageFile && (
+                        <div className="flex flex-wrap items-center justify-between gap-3 border-t border-gray-200 px-5 py-3">
+                          <p className="min-w-0 truncate text-xs text-gray-500">
+                            Hasil penyesuaian 1200 × 756 px · {imageFile.name}
+                          </p>
+                          <div className="flex gap-2">
+                            <button
+                              type="button"
+                              onClick={() =>
+                                setPendingImageFile(imageSourceFile || imageFile)
+                              }
+                              className="rounded-lg border border-red-200 bg-white px-3 py-2 text-xs font-semibold text-red-600 transition hover:bg-red-50"
+                            >
+                              Sesuaikan ulang
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => {
+                                setImageFile(null);
+                                setImageSourceFile(null);
+                                setImageUuid(getImageFieldValue(initial?.image));
+                                setImagePreview(initial?.image || null);
+                              }}
+                              className="rounded-lg border border-gray-300 bg-white px-3 py-2 text-xs font-semibold text-gray-600 transition hover:bg-gray-50"
+                            >
+                              Batalkan pilihan
+                            </button>
+                          </div>
+                        </div>
+                      )}
                     </>
                   ) : (
-                    <span>
-                      {initial ? "Simpan Perubahan" : "Tambah Cabang"}
-                    </span>
+                    <div className="flex h-32 items-center justify-center px-5 text-center text-sm text-gray-400">
+                      Belum ada gambar cabang.
+                    </div>
                   )}
-                </button>
-              </div>
-            </form>
-          </motion.div>
+                </section>
 
-          {/* Unsaved Changes Dialog */}
-          <UnsavedChangesDialog
-            open={showConfirm}
-            onConfirm={handleConfirmClose}
-            onCancel={handleCancelClose}
-          />
-        </motion.div>
+                {/* Lat & Lng */}
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                  <div>
+                    <label className="block text-sm font-semibold text-gray-700 mb-2">
+                      Latitude <span className="text-red-500">*</span>
+                    </label>
+                    <div className="relative">
+                      <FaMapMarkerAlt className="absolute left-4 top-1/2 -translate-y-1/2 text-gray-400" />
+                      <input
+                        value={lat}
+                        onChange={(e) => setLat(e.target.value)}
+                        type="number"
+                        step="any"
+                        className="w-full pl-11 pr-4 py-3 border-2 border-gray-200 rounded-xl focus:ring-2 focus:ring-red-500 focus:border-red-500 transition-all"
+                        placeholder="3.5262415"
+                        required
+                      />
+                    </div>
+                  </div>
+
+                  <div>
+                    <label className="block text-sm font-semibold text-gray-700 mb-2">
+                      Longitude <span className="text-red-500">*</span>
+                    </label>
+                    <div className="relative">
+                      <FaMapMarkerAlt className="absolute left-4 top-1/2 -translate-y-1/2 text-gray-400" />
+                      <input
+                        value={lng}
+                        onChange={(e) => setLng(e.target.value)}
+                        type="number"
+                        step="any"
+                        className="w-full pl-11 pr-4 py-3 border-2 border-gray-200 rounded-xl focus:ring-2 focus:ring-red-500 focus:border-red-500 transition-all"
+                        placeholder="98.78782"
+                        required
+                      />
+                    </div>
+                  </div>
+                </div>
+
+                {/* Island & Area */}
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                  <div>
+                    <label className="block text-sm font-semibold text-gray-700 mb-2">
+                      Pulau <span className="text-red-500">*</span>
+                    </label>
+                    <select
+                      value={island}
+                      onChange={(e) => setIsland(e.target.value)}
+                      className="w-full px-4 py-3 border-2 border-gray-200 rounded-xl focus:ring-2 focus:ring-red-500 focus:border-red-500 transition-all"
+                    >
+                      {ISLAND_OPTIONS.map((p) => (
+                        <option key={p} value={p}>
+                          {p}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+
+                  <div>
+                    <label className="block text-sm font-semibold text-gray-700 mb-2">
+                      Area <span className="text-red-500">*</span>
+                    </label>
+                    <select
+                      value={area}
+                      onChange={(e) => setArea(e.target.value)}
+                      className="w-full px-4 py-3 border-2 border-gray-200 rounded-xl focus:ring-2 focus:ring-red-500 focus:border-red-500 transition-all"
+                    >
+                      {AREA_OPTIONS.map((w) => (
+                        <option key={w} value={w}>
+                          {w}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+                </div>
+
+                {/* URL & Token */}
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                  <div>
+                    <label className="block text-sm font-semibold text-gray-700 mb-2">
+                      URL Website <span className="text-red-500">*</span>
+                    </label>
+                    <div className="relative">
+                      <FaGlobe className="absolute left-4 top-1/2 -translate-y-1/2 text-gray-400" />
+                      <input
+                        value={url}
+                        onChange={(e) => setUrl(e.target.value)}
+                        type="url"
+                        required
+                        className="w-full pl-11 pr-4 py-3 border-2 border-gray-200 rounded-xl focus:ring-2 focus:ring-red-500 focus:border-red-500 transition-all"
+                        placeholder="https://etm.example.com"
+                      />
+                    </div>
+                  </div>
+
+                  <div>
+                    <label className="block text-sm font-semibold text-gray-700 mb-2">
+                      API Token <span className="text-red-500">*</span>
+                    </label>
+                    <input
+                      value={token}
+                      onChange={(e) => setToken(e.target.value)}
+                      className="w-full px-4 py-3 border-2 border-gray-200 rounded-xl focus:ring-2 focus:ring-red-500 focus:border-red-500 transition-all"
+                      placeholder="token:key"
+                      required
+                    />
+                  </div>
+                </div>
+
+                {/* Status */}
+                <div>
+                  <label className="block text-sm font-semibold text-gray-700 mb-2">
+                    Status
+                  </label>
+                  <select
+                    value={disabled}
+                    onChange={(e) => setDisabled(Number(e.target.value))}
+                    className="w-full px-4 py-3 border-2 border-gray-200 rounded-xl focus:ring-2 focus:ring-red-500 focus:border-red-500 transition-all"
+                  >
+                    <option value={0}>Aktif</option>
+                    <option value={1}>Nonaktif</option>
+                  </select>
+                </div>
+
+                {/* Actions */}
+                <div className="sticky bottom-0 z-10 flex justify-end gap-3 border-t-2 border-gray-100 bg-white/95 px-1 py-5 backdrop-blur-sm">
+                  <button
+                    type="button"
+                    onClick={handleClose}
+                    className="px-3 py-1 md:px-6 md:py-3 border-2 border-gray-300 rounded-xl hover:bg-gray-50 transition-all font-semibold text-gray-700"
+                  >
+                    Batal
+                  </button>
+                  <button
+                    type="submit"
+                    disabled={saving}
+                    className="px-3 py-1 md:px-8 md:py-3 bg-gradient-to-r from-red-500 to-red-600 text-white rounded-xl hover:shadow-xl hover:shadow-red-200 transition-all font-semibold disabled:opacity-50 disabled:cursor-not-allowed flex items-center gap-2"
+                  >
+                    {saving ? (
+                      <>
+                        <div className="w-5 h-5 border-2 border-white border-t-transparent rounded-full animate-spin" />
+                        <span>Menyimpan...</span>
+                      </>
+                    ) : (
+                      <span>
+                        {initial ? "Simpan Perubahan" : "Tambah Cabang"}
+                      </span>
+                    )}
+                  </button>
+                </div>
+              </form>
+            </motion.div>
+
+            {/* Unsaved Changes Dialog */}
+            <UnsavedChangesDialog
+              open={showConfirm}
+              onConfirm={handleConfirmClose}
+              onCancel={handleCancelClose}
+            />
+          </motion.div>
         )}
       </AnimatePresence>
       {pendingImageFile && (

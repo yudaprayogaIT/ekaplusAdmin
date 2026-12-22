@@ -4,8 +4,8 @@
  * Change the base URL here when switching to production or different server
  */
 export const API_CONFIG = {
-  BASE_URL: "https://api-ekaplus.ekatunggal.com",
-  FILE_BASE_URL: "https://api-ekaplus.ekatunggal.com",
+  BASE_URL: "https://api-ekaplusdev.ekatunggal.com",
+  FILE_BASE_URL: "https://api-ekaplusdev.ekatunggal.com",
 
   // Endpoints
   ENDPOINTS: {
@@ -41,6 +41,9 @@ export const API_CONFIG = {
     AUTHZ_ROLE_PERMISSION: "/api/authz/role-permissions",
     EMAIL: "/resource/email",
     WHATSAPP: "/api/resource/whatsapp",
+    FEEDBACK: "/api/resource/feedback",
+    FEEDBACK_CATEGORY: "/api/resource/feedback_category",
+    FEEDBACK_MESSAGE: "/api/resource/feedback_message",
 
     // Workflow
     WORKFLOW: "/api/workflow",
@@ -96,8 +99,7 @@ export const API_CONFIG = {
     PROMO: "/api/resource/promo",
     PROMO_APPLICATION: "/api/resource/promo_application",
     VOUCHER_TEMPLATE: "/api/resource/voucher_template",
-    VOUCHER_DISTRIBUTION_BATCH:
-      "/api/resource/voucher_distribution_batch",
+    VOUCHER_DISTRIBUTION_BATCH: "/api/resource/voucher_distribution_batch",
     CUSTOMER_VOUCHER: "/api/resource/customer_voucher",
     VOUCHER_USAGE: "/api/resource/voucher_usage",
 

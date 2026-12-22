@@ -1,8 +1,7 @@
-'use client';
+"use client";
 
 import { useEffect } from "react";
 import { connectSocket } from "@/utils/socket";
-
 
 export default function SocketProvider() {
   useEffect(() => {
@@ -13,11 +12,9 @@ export default function SocketProvider() {
       // },
     });
 
-    socket.on("connect", () => {
-    });
+    socket.on("connect", () => {});
 
-    socket.on("disconnect", () => {
-    });
+    socket.on("disconnect", () => {});
 
     return () => {
       socket.disconnect();

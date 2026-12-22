@@ -1179,6 +1179,14 @@ export function ApproveRegistrationModal({
               : []),
           ],
     );
+    const freshGcByName =
+      gcDraft.mode === "create"
+        ? await fetchFreshRows<GroupCustomerRow>(
+            API_CONFIG.ENDPOINTS.GROUP_CUSTOMER,
+            ["id", "name", "gc_name", "gpid"],
+            [["gc_name", "=", normalizeEntityName(gcDraft.name)]],
+          )
+        : [];
     if (
       nbDraft.mode === "existing" &&
       !freshNb.some((row) => Number(row.id) === nbDraft.id)
@@ -1219,6 +1227,24 @@ export function ApproveRegistrationModal({
     }
     const resolvedPreflightGpid =
       gpDraft.mode === "existing" ? gpDraft.id : checkpoint?.gpid;
+    if (gcDraft.mode === "create") {
+      const duplicateGc = freshGcByName.find(
+        (row) =>
+          normalizeEntityName(row.gc_name) ===
+            normalizeEntityName(gcDraft.name) &&
+          Number(row.id) !== Number(checkpoint?.gcid || 0),
+      );
+      if (duplicateGc) {
+        const sameParent =
+          resolvedPreflightGpid &&
+          Number(duplicateGc.gpid || 0) === Number(resolvedPreflightGpid);
+        throw new Error(
+          sameParent
+            ? "Group Customer dengan nama identik sudah ada di bawah Group Parent ini. Pilih data existing."
+            : `Group Customer dengan nama identik sudah ada di Group Parent ID ${duplicateGc.gpid || "-"}. Periksa pemilik dan pilih hierarki yang benar; tidak ada master baru yang dibuat.`,
+        );
+      }
+    }
     if (resolvedPreflightGpid) {
       const freshGc = await fetchFreshRows<GroupCustomerRow>(
         API_CONFIG.ENDPOINTS.GROUP_CUSTOMER,
@@ -1271,6 +1297,115 @@ export function ApproveRegistrationModal({
     registration,
     requestJson,
   ]);
+
+  const reconcileCheckpoint = async () => {
+    if (
+      !registration ||
+      !draft ||
+      !checkpoint ||
+      checkpoint.unknownStage ||
+      checkpoint.status === "submitted" ||
+      inFlightRef.current
+    )
+      return;
+
+    inFlightRef.current = true;
+    setIsSubmitting(true);
+    setError(null);
+    try {
+      const [nbRows, gpRows, gcRows] = await Promise.all([
+        checkpoint.nbid
+          ? fetchFreshRows<NationalBrandRow>(
+              API_CONFIG.ENDPOINTS.NATIONAL_BRAND,
+              ["id", "name", "nb_name"],
+              [["id", "=", checkpoint.nbid]],
+            )
+          : Promise.resolve([]),
+        checkpoint.gpid
+          ? fetchFreshRows<GroupParentRow>(
+              API_CONFIG.ENDPOINTS.GROUP_PARENT,
+              ["id", "name", "gp_name", "nbid"],
+              [["id", "=", checkpoint.gpid]],
+            )
+          : Promise.resolve([]),
+        checkpoint.gcid
+          ? fetchFreshRows<GroupCustomerRow>(
+              API_CONFIG.ENDPOINTS.GROUP_CUSTOMER,
+              ["id", "name", "gc_name", "gpid"],
+              [["id", "=", checkpoint.gcid]],
+            )
+          : Promise.resolve([]),
+      ]);
+
+      const nbRow = nbRows[0];
+      const gpRow = gpRows[0];
+      const gcRow = gcRows[0];
+      if (checkpoint.nbid && !nbRow)
+        throw new Error("National Brand dari checkpoint tidak ditemukan");
+      if (checkpoint.gpid && !gpRow)
+        throw new Error("Group Parent dari checkpoint tidak ditemukan");
+      if (checkpoint.gcid && !gcRow)
+        throw new Error("Group Customer dari checkpoint tidak ditemukan");
+      if (
+        gpRow &&
+        checkpoint.nbid &&
+        Number(gpRow.nbid || 0) !== Number(checkpoint.nbid)
+      )
+        throw new Error("Relasi National Brand dan Group Parent checkpoint berubah");
+      if (
+        gcRow &&
+        checkpoint.gpid &&
+        Number(gcRow.gpid || 0) !== Number(checkpoint.gpid)
+      )
+        throw new Error("Relasi Group Parent dan Group Customer checkpoint berubah");
+
+      setDraft((current) => {
+        if (!current) return current;
+        return {
+          ...current,
+          nb: nbRow
+            ? {
+                mode: "existing",
+                id: nbRow.id,
+                name: nbRow.nb_name || nbRow.name || `NB${nbRow.id}`,
+                code: nbRow.name || undefined,
+              }
+            : current.nb,
+          gp: gpRow
+            ? {
+                mode: "existing",
+                id: gpRow.id,
+                name: gpRow.gp_name || gpRow.name || `GP${gpRow.id}`,
+                code: gpRow.name || undefined,
+              }
+            : current.gp,
+          gc: gcRow
+            ? {
+                mode: "existing",
+                id: gcRow.id,
+                name: gcRow.gc_name || gcRow.name || `GC${gcRow.id}`,
+                code: gcRow.name || undefined,
+              }
+            : current.gc,
+        };
+      });
+      persistCheckpoint(null);
+      setCommitStage("idle");
+      setOperationLogs([]);
+      setWarning(
+        "Master yang sudah berhasil dibuat telah dipakai sebagai data existing. Draft sudah dibuka kembali; periksa GP/GC sebelum melanjutkan.",
+      );
+    } catch (caught) {
+      setError(
+        caught instanceof Error
+          ? caught.message
+          : "Checkpoint belum dapat direkonsiliasi",
+      );
+    } finally {
+      inFlightRef.current = false;
+      setIsSubmitting(false);
+    }
+  };
 
   const buildGroupCustomerPayload = useCallback(
     (gpid: number, name: string) => {
@@ -2539,7 +2674,23 @@ export function ApproveRegistrationModal({
                     >
                       <div className="flex gap-2">
                         <FaExclamationTriangle className="mt-0.5 shrink-0" />
-                        <p>{error || warning}</p>
+                        <div>
+                          <p>{error || warning}</p>
+                          {checkpoint?.completedStages.length &&
+                          checkpoint.status !== "submitted" &&
+                          !checkpoint.unknownStage ? (
+                            <button
+                              type="button"
+                              disabled={isSubmitting}
+                              onClick={() => void reconcileCheckpoint()}
+                              className="mt-2 rounded-lg border border-current px-3 py-1.5 text-xs font-bold hover:bg-white/50 disabled:opacity-50"
+                            >
+                              {isSubmitting
+                                ? "Memeriksa checkpoint..."
+                                : "Gunakan Master yang Sudah Berhasil & Buka Kunci"}
+                            </button>
+                          ) : null}
+                        </div>
                       </div>
                     </div>
                   )}

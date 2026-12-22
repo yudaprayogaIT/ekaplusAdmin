@@ -258,6 +258,14 @@ const CATALOG_SUBMENU: MenuItem[] = [
 ];
 
 const CUSTOMER_SUBMENU: MenuItem[] = [
+  {
+    label: "Customer Service",
+    href: "/customer-service",
+    icon: <FaEnvelope className="w-4 h-4" />,
+    category: "Customer",
+    permission: "feedback.read",
+    requireAuth: true,
+  },
   // {
   //   label: "Data Customer",
   //   href: "/customers/data",
@@ -536,7 +544,8 @@ export default function Sidebar({ collapsed, setCollapsed }: SidebarProps) {
       pathname.startsWith("/customers") ||
       pathname.startsWith("/customer/loyalty-point") ||
       pathname.startsWith("/members") ||
-      pathname.startsWith("/memberGroups")
+      pathname.startsWith("/memberGroups") ||
+      pathname.startsWith("/customer-service")
     ) {
       setOpenSubmenu("customer");
     } else if (

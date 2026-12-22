@@ -149,6 +149,9 @@ export default function BranchDetailModal({
                     <InfoField label="Pulau" value={branch.island} />
                     <InfoField label="Area" value={branch.area} />
                     <InfoField label="Nomor Telepon" value={branch.phone} />
+                    <InfoField label="Email" value={branch.email} />
+                    <InfoField label="Alias" value={branch.alias} />
+                    <InfoField label="Warehouse" value={branch.warehouse} />
                     <InfoField
                       label="Status"
                       value={branch.disabled === 0 ? "Aktif" : "Nonaktif"}
