@@ -69,6 +69,7 @@ export const API_CONFIG = {
     CUSTOMER_CONTACT: "/api/resource/customer_contact",
     CONTACT_IDENTITIES: "/api/resource/contact_identities",
     MEMBER_OF: "/api/resource/member_of",
+    MEMBER_OF_USER_TREE: "/api/resource/member_of/method/memberofusertree",
 
     // Loyalty Point
     LOYALTY_PERIOD: "/api/resource/loyalty_period",

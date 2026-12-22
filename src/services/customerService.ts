@@ -1,12 +1,15 @@
 import {
   API_CONFIG,
   apiFetch,
+  getApiUrl,
   getQueryUrl,
   getResourceUrl,
 } from "@/config/api";
 import { handleApiError } from "@/utils/apiError";
 import type {
   CustomerServiceList,
+  CustomerServiceUser,
+  CustomerMembershipTree,
   Feedback,
   FeedbackCategory,
   FeedbackMessage,
@@ -223,16 +226,78 @@ export async function replyFeedback(
   token: string,
   feedback: string | number,
   message: string,
+  attachment?: File | null,
 ) {
+  const body = attachment
+    ? (() => {
+        const formData = new FormData();
+        formData.append("feedback", String(feedback));
+        formData.append("sender_type", "Admin");
+        formData.append("message", message);
+        formData.append("feedback_message_attachment", attachment);
+        return formData;
+      })()
+    : JSON.stringify({ feedback, sender_type: "Admin", message });
   const response = await apiFetch(
     getResourceUrl(API_CONFIG.ENDPOINTS.FEEDBACK_MESSAGE),
     {
       method: "POST",
-      body: JSON.stringify({ feedback, sender_type: "Admin", message }),
+      body,
     },
     token,
   );
   return json(response);
+}
+
+export async function getCustomerServiceUser(
+  token: string,
+  id: string | number,
+): Promise<CustomerServiceUser | null> {
+  let lastError: unknown = null;
+  for (const endpoint of [API_CONFIG.ENDPOINTS.USERS, API_CONFIG.ENDPOINTS.USER]) {
+    try {
+      const result = await list<CustomerServiceUser>(endpoint, token, {
+        fields: ["*"],
+        filters: [["id", "=", id]],
+        page: 1,
+        per_page: 1,
+      });
+      if (result.rows[0]) return result.rows[0];
+    } catch (error) {
+      lastError = error;
+    }
+  }
+  if (lastError) throw lastError;
+  return null;
+}
+
+export async function getCustomerMembershipTree(
+  token: string,
+  user: string | number,
+): Promise<CustomerMembershipTree> {
+  const uid = Number(user);
+  if (!Number.isInteger(uid) || uid <= 0) {
+    throw new Error("ID user tidak valid untuk memuat Member Of.");
+  }
+  const response = await apiFetch(
+    getApiUrl(API_CONFIG.ENDPOINTS.MEMBER_OF_USER_TREE),
+    {
+      method: "POST",
+      cache: "no-store",
+      body: JSON.stringify({ uid }),
+    },
+    token,
+  );
+  const body = await json(response);
+  const data = record(body.data);
+  return {
+    uid: (data.uid as string | number | undefined) ?? uid,
+    highest_level:
+      typeof data.highest_level === "string" ? data.highest_level : null,
+    items: Array.isArray(data.items)
+      ? (data.items as unknown as CustomerMembershipTree["items"])
+      : [],
+  };
 }
 
 export async function markFeedbackReplied(

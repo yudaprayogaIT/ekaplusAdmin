@@ -27,12 +27,12 @@ Route `/customer-service` menyediakan:
 - detail laporan dan percakapan Customer/Admin;
 - identitas pelapor dan pengirim pesan dari `created_by` beserta link expansion `full_name`;
 - balasan Admin, read receipt pesan Customer, dan penyelesaian laporan;
-- preview dan download attachment awal maupun attachment pesan existing melalui request terautentikasi;
+- upload attachment JPG/PNG/WebP/PDF pada balasan Admin, serta preview dan download attachment melalui request terautentikasi;
 - pengelolaan kategori termasuk aktivasi/nonaktivasi.
 
 Update dan nonaktif kategori menggunakan `feedback_category.id` sebagai identifier resource; field `name` tidak dipakai untuk URL mutasi.
 
-Modul menggunakan resource `feedback`, `feedback_message`, dan `feedback_category`. Field `user` dan `customer_name` tidak digunakan. Upload attachment baru pada balasan Admin belum diimplementasikan; attachment pesan existing dapat dipreview dan didownload.
+Modul menggunakan resource `feedback`, `feedback_message`, dan `feedback_category`. Field `user` dan `customer_name` tidak digunakan pada feedback. Identitas pelapor di-resolve dari `created_by`, lalu panel kanan menampilkan detail user dan hierarchy Member Of dari method `member_of/method/memberofusertree`.
 
 ### Kontrak backend yang wajib tersedia
 

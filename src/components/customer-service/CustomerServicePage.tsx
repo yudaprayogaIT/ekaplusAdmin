@@ -5,11 +5,20 @@ import {
   FaArrowLeft,
   FaCheckCircle,
   FaDownload,
+  FaEnvelope,
   FaEye,
+  FaExternalLinkAlt,
+  FaFileAlt,
+  FaMapMarkerAlt,
+  FaPaperclip,
+  FaPhone,
   FaPlus,
   FaRedo,
   FaSearch,
   FaTimes,
+  FaTrash,
+  FaUser,
+  FaUsers,
 } from "react-icons/fa";
 import { BiCheckDouble } from "react-icons/bi";
 import ConfirmDialog from "@/components/ui/ConfirmDialog";
@@ -18,6 +27,8 @@ import { useAuth } from "@/contexts/AuthContext";
 import {
   closeFeedback,
   downloadFeedbackAttachment,
+  getCustomerMembershipTree,
+  getCustomerServiceUser,
   getFeedback,
   listAllMessages,
   listCategories,
@@ -33,10 +44,20 @@ import type {
   FeedbackMessage,
   FeedbackStatus,
   FeedbackType,
+  CustomerMembershipNode,
+  CustomerMembershipTree,
+  CustomerServiceUser,
   UserLink,
 } from "@/types/customerService";
 
 const PAGE_SIZE = 20;
+const MAX_REPLY_ATTACHMENT_SIZE = 10 * 1024 * 1024;
+const REPLY_ATTACHMENT_TYPES = [
+  "image/jpeg",
+  "image/png",
+  "image/webp",
+  "application/pdf",
+];
 const statusStyle: Record<FeedbackStatus, string> = {
   Menunggu: "bg-amber-100 text-amber-800",
   Dibalas: "bg-blue-100 text-blue-800",
@@ -108,6 +129,10 @@ export default function CustomerServicePage() {
   const [status, setStatus] = useState<FeedbackStatus | "">("");
   const [category, setCategory] = useState("");
   const [draft, setDraft] = useState("");
+  const [draftAttachment, setDraftAttachment] = useState<File | null>(null);
+  const [draftAttachmentUrl, setDraftAttachmentUrl] = useState<string | null>(
+    null,
+  );
   const [sending, setSending] = useState(false);
   const [closeOpen, setCloseOpen] = useState(false);
   const [closing, setClosing] = useState(false);
@@ -121,13 +146,66 @@ export default function CustomerServicePage() {
     source: string;
   } | null>(null);
   const [previewLoading, setPreviewLoading] = useState(false);
+  const [customer, setCustomer] = useState<CustomerServiceUser | null>(null);
+  const [membershipTree, setMembershipTree] =
+    useState<CustomerMembershipTree | null>(null);
+  const [customerLoading, setCustomerLoading] = useState(false);
+  const [customerContextError, setCustomerContextError] = useState<
+    string | null
+  >(null);
   const conversationRef = useRef<HTMLDivElement>(null);
+  const fileInputRef = useRef<HTMLInputElement>(null);
+  const customerRequestRef = useRef(0);
 
   useEffect(() => {
     return () => {
       if (attachmentPreview?.url) URL.revokeObjectURL(attachmentPreview.url);
     };
   }, [attachmentPreview]);
+
+  useEffect(() => {
+    return () => {
+      if (draftAttachmentUrl) URL.revokeObjectURL(draftAttachmentUrl);
+    };
+  }, [draftAttachmentUrl]);
+
+  const loadCustomerContext = useCallback(
+    async (value: UserLink | null | undefined) => {
+      if (!token) return;
+      const requestId = ++customerRequestRef.current;
+      const id = userId(value);
+      setCustomer(null);
+      setMembershipTree(null);
+      setCustomerContextError(null);
+      if (!id) {
+        setCustomerLoading(false);
+        return;
+      }
+      setCustomerLoading(true);
+      const [userResult, membershipResult] = await Promise.allSettled([
+        getCustomerServiceUser(token, id),
+        getCustomerMembershipTree(token, id),
+      ]);
+      if (requestId !== customerRequestRef.current) return;
+      if (userResult.status === "fulfilled") setCustomer(userResult.value);
+      if (membershipResult.status === "fulfilled")
+        setMembershipTree(membershipResult.value);
+      const failures = [userResult, membershipResult].filter(
+        (result) => result.status === "rejected",
+      );
+      if (failures.length === 2) {
+        setCustomerContextError("Detail user dan Member Of gagal dimuat.");
+      } else if (failures.length === 1) {
+        setCustomerContextError(
+          userResult.status === "rejected"
+            ? "Sebagian detail user tidak dapat dimuat."
+            : "Data Member Of tidak dapat dimuat.",
+        );
+      }
+      setCustomerLoading(false);
+    },
+    [token],
+  );
 
   const loadCategories = useCallback(async () => {
     if (!token) return;
@@ -197,8 +275,12 @@ export default function CustomerServicePage() {
     async (report: Feedback) => {
       if (!token) return;
       setSelected(report);
+      setDraft("");
+      setDraftAttachment(null);
+      setDraftAttachmentUrl(null);
       setDetailLoading(true);
       setError(null);
+      void loadCustomerContext(report.created_by);
       try {
         let feedbackId = report.id;
         let detail = report;
@@ -220,6 +302,9 @@ export default function CustomerServicePage() {
           }
         }
         setSelected({ ...detail, id: feedbackId });
+        if (userId(detail.created_by) !== userId(report.created_by)) {
+          void loadCustomerContext(detail.created_by);
+        }
         const unread = messagePage.rows.filter(
           (item) =>
             item.sender_type === "Customer" && !isMessageRead(item.is_read),
@@ -246,11 +331,17 @@ export default function CustomerServicePage() {
         setDetailLoading(false);
       }
     },
-    [token, canMarkRead],
+    [token, canMarkRead, loadCustomerContext],
   );
 
   async function sendReply() {
-    if (!token || !selected || !draft.trim() || sending) return;
+    if (
+      !token ||
+      !selected ||
+      (!draft.trim() && !draftAttachment) ||
+      sending
+    )
+      return;
     if (selected.id === undefined) {
       setError(
         "ID feedback tidak tersedia. Muat ulang laporan sebelum membalas.",
@@ -262,9 +353,11 @@ export default function CustomerServicePage() {
     setError(null);
     setNotice(null);
     try {
-      await replyFeedback(token, selected.id, value);
+      await replyFeedback(token, selected.id, value, draftAttachment);
       const messagePage = await listAllMessages(token, selected.id);
       setDraft("");
+      setDraftAttachment(null);
+      setDraftAttachmentUrl(null);
       setMessages(messagePage.rows);
       let statusUpdateError: string | null = null;
       if (selected.status_feedback === "Menunggu") {
@@ -314,6 +407,31 @@ export default function CustomerServicePage() {
     } finally {
       setSending(false);
     }
+  }
+
+  function selectDraftAttachment(file?: File) {
+    if (!file) return;
+    if (!REPLY_ATTACHMENT_TYPES.includes(file.type)) {
+      setError("Format lampiran harus JPG, PNG, WebP, atau PDF.");
+      if (fileInputRef.current) fileInputRef.current.value = "";
+      return;
+    }
+    if (file.size > MAX_REPLY_ATTACHMENT_SIZE) {
+      setError("Ukuran lampiran maksimal 10 MB.");
+      if (fileInputRef.current) fileInputRef.current.value = "";
+      return;
+    }
+    setError(null);
+    setDraftAttachment(file);
+    setDraftAttachmentUrl(
+      file.type.startsWith("image/") ? URL.createObjectURL(file) : null,
+    );
+  }
+
+  function removeDraftAttachment() {
+    setDraftAttachment(null);
+    setDraftAttachmentUrl(null);
+    if (fileInputRef.current) fileInputRef.current.value = "";
   }
 
   async function confirmClose() {
@@ -621,7 +739,7 @@ export default function CustomerServicePage() {
               <FaRedo />
             </button>
           </div>
-          <div className="grid min-h-[620px] overflow-hidden rounded-2xl border border-gray-100 bg-white shadow-sm lg:grid-cols-[390px_1fr]">
+          <div className="grid min-h-[620px] overflow-hidden rounded-2xl border border-gray-100 bg-white shadow-sm lg:grid-cols-[320px_minmax(0,1fr)] xl:grid-cols-[320px_minmax(0,1fr)_320px]">
             <aside
               className={`${selected ? "hidden lg:block" : "block"} border-r border-gray-100`}
             >
@@ -816,7 +934,41 @@ export default function CustomerServicePage() {
                         Anda tidak memiliki permission untuk membalas laporan.
                       </div>
                     ) : (
-                      <div className="flex items-end gap-2">
+                      <div className="rounded-2xl border border-gray-200 bg-white focus-within:border-red-300 focus-within:ring-2 focus-within:ring-red-100">
+                        {draftAttachment && (
+                          <div className="flex items-center gap-3 border-b border-gray-100 p-3">
+                            {draftAttachmentUrl ? (
+                              <div
+                                role="img"
+                                aria-label="Preview lampiran"
+                                className="h-14 w-14 rounded-lg bg-cover bg-center"
+                                style={{
+                                  backgroundImage: `url(${draftAttachmentUrl})`,
+                                }}
+                              />
+                            ) : (
+                              <div className="flex h-14 w-14 items-center justify-center rounded-lg bg-red-50 text-red-500">
+                                <FaFileAlt className="text-xl" />
+                              </div>
+                            )}
+                            <div className="min-w-0 flex-1">
+                              <p className="truncate text-sm font-semibold text-gray-800">
+                                {draftAttachment.name}
+                              </p>
+                              <p className="text-xs text-gray-400">
+                                {formatFileSize(draftAttachment.size)}
+                              </p>
+                            </div>
+                            <button
+                              type="button"
+                              onClick={removeDraftAttachment}
+                              className="rounded-lg p-2 text-gray-400 hover:bg-red-50 hover:text-red-500"
+                              aria-label="Hapus lampiran"
+                            >
+                              <FaTrash />
+                            </button>
+                          </div>
+                        )}
                         <textarea
                           value={draft}
                           onChange={(e) => setDraft(e.target.value)}
@@ -826,23 +978,63 @@ export default function CustomerServicePage() {
                               void sendReply();
                             }
                           }}
-                          rows={3}
+                          rows={2}
                           placeholder="Tulis balasan sebagai Admin..."
-                          className="min-h-[80px] flex-1 resize-none rounded-xl border border-gray-200 p-3 text-sm outline-none focus:border-red-400"
+                          className="min-h-[64px] w-full resize-none rounded-t-2xl border-0 p-3 text-sm outline-none"
                         />
-                        <button
-                          disabled={sending || !draft.trim()}
-                          onClick={() => void sendReply()}
-                          className="rounded-xl bg-red-500 px-5 py-3 font-semibold text-white disabled:opacity-50"
-                        >
-                          {sending ? "Mengirim..." : "Kirim"}
-                        </button>
+                        <div className="flex items-center justify-between gap-3 px-3 pb-3">
+                          <div>
+                            <input
+                              ref={fileInputRef}
+                              type="file"
+                              accept="image/jpeg,image/png,image/webp,application/pdf"
+                              onChange={(event) =>
+                                selectDraftAttachment(event.target.files?.[0])
+                              }
+                              className="hidden"
+                            />
+                            <button
+                              type="button"
+                              disabled={sending}
+                              onClick={() => fileInputRef.current?.click()}
+                              className="inline-flex items-center gap-2 rounded-xl px-3 py-2 text-sm font-semibold text-gray-500 hover:bg-gray-100 hover:text-red-500 disabled:opacity-50"
+                              title="Lampirkan JPG, PNG, WebP, atau PDF (maks. 10 MB)"
+                            >
+                              <FaPaperclip />
+                              <span className="hidden sm:inline">Lampiran</span>
+                            </button>
+                          </div>
+                          <button
+                            disabled={
+                              sending || (!draft.trim() && !draftAttachment)
+                            }
+                            onClick={() => void sendReply()}
+                            className="rounded-xl bg-red-500 px-5 py-2.5 text-sm font-semibold text-white shadow-sm hover:bg-red-600 disabled:opacity-50"
+                          >
+                            {sending ? "Mengirim..." : "Kirim"}
+                          </button>
+                        </div>
                       </div>
                     )}
                   </div>
                 </>
               )}
             </section>
+            {selected && (
+              <aside className="hidden overflow-y-auto border-l border-gray-100 bg-white xl:block">
+                <UserContextPanel
+                  fallbackName={userName(
+                    selected.created_by,
+                    selected["created_by.full_name"],
+                  )}
+                  fallbackId={userId(selected.created_by)}
+                  customer={customer}
+                  membershipTree={membershipTree}
+                  loading={customerLoading}
+                  error={customerContextError}
+                />
+              </aside>
+            )}
           </div>
         </>
       )}
@@ -940,6 +1132,224 @@ export default function CustomerServicePage() {
           <FaPlus />
         </button>
       )}
+    </div>
+  );
+}
+
+function formatFileSize(bytes: number) {
+  if (bytes < 1024) return `${bytes} B`;
+  if (bytes < 1024 * 1024) return `${Math.ceil(bytes / 1024)} KB`;
+  return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
+}
+
+function membershipLabel(value?: string | null) {
+  const labels: Record<string, string> = {
+    nbid: "National Brand",
+    gpid: "Group Parent",
+    gcid: "Group Customer",
+    bcid: "Branch Customer",
+  };
+  return value ? labels[value.toLowerCase()] || value.toUpperCase() : "Relasi";
+}
+
+function membershipNodeCount(nodes: CustomerMembershipNode[]): number {
+  return nodes.reduce(
+    (total, node) =>
+      total +
+      1 +
+      membershipNodeCount(Array.isArray(node.children) ? node.children : []),
+    0,
+  );
+}
+
+function UserContextPanel({
+  fallbackName,
+  fallbackId,
+  customer,
+  membershipTree,
+  loading,
+  error,
+}: {
+  fallbackName: string;
+  fallbackId: string;
+  customer: CustomerServiceUser | null;
+  membershipTree: CustomerMembershipTree | null;
+  loading: boolean;
+  error: string | null;
+}) {
+  const name = customer?.full_name || fallbackName;
+  const location = [customer?.city, customer?.province, customer?.country]
+    .filter(Boolean)
+    .join(", ");
+  const initials = name
+    .split(/\s+/)
+    .filter(Boolean)
+    .slice(0, 2)
+    .map((part) => part[0]?.toUpperCase())
+    .join("");
+  const profileId = String(customer?.id ?? fallbackId);
+  const membershipItems = membershipTree?.items || [];
+  const membershipCount = membershipNodeCount(membershipItems);
+
+  return (
+    <div className="divide-y divide-gray-100">
+      <div className="p-5 text-center">
+        <div className="mx-auto flex h-16 w-16 items-center justify-center rounded-full bg-gradient-to-br from-red-500 to-orange-400 text-lg font-bold text-white shadow-sm">
+          {initials || <FaUser />}
+        </div>
+        <h3 className="mt-3 font-bold text-gray-900">{name}</h3>
+        {customer?.username && (
+          <p className="text-xs text-gray-400">@{customer.username}</p>
+        )}
+        {profileId && (
+          <a
+            href={`/users?id=${encodeURIComponent(profileId)}`}
+            className="mt-3 inline-flex items-center gap-2 rounded-xl border border-gray-200 px-3 py-2 text-xs font-semibold text-gray-600 hover:border-red-200 hover:bg-red-50 hover:text-red-600"
+          >
+            Buka User Detail <FaExternalLinkAlt className="text-[10px]" />
+          </a>
+        )}
+      </div>
+
+      <div className="p-5">
+        <h4 className="text-sm font-bold text-gray-900">User Detail</h4>
+        {loading ? (
+          <p className="mt-4 text-sm text-gray-400">Memuat detail user...</p>
+        ) : (
+          <div className="mt-4 space-y-4 text-sm">
+            <DetailLine
+              icon={<FaEnvelope />}
+              label="Email"
+              value={customer?.email}
+            />
+            <DetailLine
+              icon={<FaPhone />}
+              label="Telepon"
+              value={customer?.phone}
+            />
+            <DetailLine
+              icon={<FaMapMarkerAlt />}
+              label="Lokasi"
+              value={location || customer?.address}
+            />
+            <DetailLine
+              icon={<FaUser />}
+              label="Status"
+              value={
+                customer?.status === 1
+                  ? "Aktif"
+                  : customer?.status === 0
+                    ? "Tidak aktif"
+                    : customer?.status
+              }
+            />
+            <DetailLine
+              icon={<FaCheckCircle />}
+              label="Bergabung"
+              value={dateTime(customer?.created_at)}
+            />
+          </div>
+        )}
+        {error && <p className="mt-4 text-xs text-amber-600">{error}</p>}
+      </div>
+
+      <div className="p-5">
+        <div className="flex items-center justify-between gap-3">
+          <h4 className="flex items-center gap-2 text-sm font-bold text-gray-900">
+            <FaUsers className="text-red-500" /> Member Of
+          </h4>
+          <span className="rounded-full bg-gray-100 px-2 py-1 text-[11px] font-semibold text-gray-500">
+            {membershipCount}
+          </span>
+        </div>
+        {membershipTree?.highest_level && (
+          <p className="mt-2 text-xs text-gray-400">
+            Level tertinggi: {membershipLabel(membershipTree.highest_level)}
+          </p>
+        )}
+        {loading ? (
+          <p className="mt-4 text-sm text-gray-400">Memuat relasi...</p>
+        ) : membershipItems.length ? (
+          <div className="mt-4 space-y-2">
+            {membershipItems.map((node) => (
+              <MembershipTreeNode
+                key={`${node.level}-${node.id}`}
+                node={node}
+              />
+            ))}
+          </div>
+        ) : (
+          <div className="mt-4 rounded-xl bg-gray-50 p-4 text-center text-xs text-gray-400">
+            User belum memiliki relasi Member Of.
+          </div>
+        )}
+        <a
+          href="/member-of"
+          className="mt-4 inline-flex items-center gap-2 text-xs font-semibold text-red-600 hover:underline"
+        >
+          Lihat semua Member Of <FaExternalLinkAlt className="text-[10px]" />
+        </a>
+      </div>
+    </div>
+  );
+}
+
+function MembershipTreeNode({
+  node,
+  depth = 0,
+}: {
+  node: CustomerMembershipNode;
+  depth?: number;
+}) {
+  const children = Array.isArray(node.children) ? node.children : [];
+  return (
+    <div className={depth ? "ml-3 border-l border-gray-200 pl-3" : ""}>
+      <div className="mb-2 rounded-xl border border-gray-100 bg-gray-50 p-3">
+        <div className="flex items-start justify-between gap-2">
+          <div className="min-w-0">
+            <p className="truncate text-xs font-bold text-gray-800">
+              {node.name || "-"}
+            </p>
+            <p className="mt-1 truncate text-[11px] text-gray-500">
+              {node.code || `ID ${node.id}`}
+            </p>
+          </div>
+          <span className="shrink-0 rounded-full bg-white px-2 py-1 text-[10px] font-bold text-red-600 shadow-sm">
+            {membershipLabel(node.level)}
+          </span>
+        </div>
+      </div>
+      {children.map((child) => (
+        <MembershipTreeNode
+          key={`${child.level}-${child.id}`}
+          node={child}
+          depth={depth + 1}
+        />
+      ))}
+    </div>
+  );
+}
+
+function DetailLine({
+  icon,
+  label,
+  value,
+}: {
+  icon: React.ReactNode;
+  label: string;
+  value?: string | number | null;
+}) {
+  return (
+    <div className="flex items-start gap-3">
+      <span className="mt-0.5 text-gray-400">{icon}</span>
+      <div className="min-w-0">
+        <p className="text-[11px] font-medium uppercase tracking-wide text-gray-400">
+          {label}
+        </p>
+        <p className="break-words text-sm font-medium text-gray-700">
+          {value === undefined || value === null || value === "" ? "-" : value}
+        </p>
+      </div>
     </div>
   );
 }

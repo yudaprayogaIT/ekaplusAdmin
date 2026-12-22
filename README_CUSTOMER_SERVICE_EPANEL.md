@@ -12,7 +12,7 @@ Menu Customer Service:
 - Daftar Laporan: ringkasan status, daftar/filter/pencarian, detail, percakapan, balasan, status baca, penyelesaian.
 - Kategori Laporan: daftar, tambah, edit, aktif/nonaktif.
 
-Tidak ada menu feedback_message tersendiri. Tidak ada pembuatan laporan customer melalui ePanel. Di luar scope: perubahan EkaPlus, attachment pesan, assignment, SLA, priority, rating, reopen, dan perubahan schema backend.
+Tidak ada menu feedback_message tersendiri. Tidak ada pembuatan laporan customer melalui ePanel. Di luar scope: perubahan EkaPlus, assignment, SLA, priority, rating, reopen, dan perubahan schema backend.
 
 ## 3. API
 
@@ -68,12 +68,12 @@ Gunakan API client dan konfigurasi environment existing. Jangan hardcode token a
 | message | Isi pesan |
 | is_read | Check, default 0 |
 | read_at | Waktu dibaca |
-| feedback_message_attachment | Lampiran gambar private; belum diimplementasikan di ePanel |
+| feedback_message_attachment | Lampiran private pada pesan; balasan Admin mendukung JPG, PNG, WebP, dan PDF hingga 10 MB |
 | created_by | Identitas pengirim pesan |
 | updated_by | Identitas pengubah terakhir |
 | created_at / updated_at | Timestamp audit, verifikasi nama aktual |
 
-Field attachment pesan sudah tersedia di schema backend. ePanel dapat preview/download attachment existing secara terautentikasi, tetapi upload attachment baru pada balasan Admin tetap di luar scope tahap ini dan field tersebut tidak dikirim saat membalas.
+Field attachment pesan sudah tersedia di schema backend. ePanel mengirim balasan dengan multipart/form-data saat Admin memilih attachment, dan tetap memakai JSON untuk balasan teks biasa.
 
 ## 5. Identitas pengguna
 
@@ -100,7 +100,7 @@ Detail menampilkan nomor, nama pelapor, tipe, kategori, status, tanggal laporan,
 
 Percakapan: tampilkan description sebagai pesan awal Customer, kemudian feedback_message sesuai urutan waktu (tie-break ID bila didukung). Hindari duplikasi apabila backend sudah menyimpan pesan awal dalam feedback_message; verifikasi perilaku existing. Bubble Customer di kiri, Admin di kanan. Setiap bubble menampilkan nama pengirim, isi pesan, waktu kirim, dan indikator baca yang relevan. Gunakan scroll percakapan, pagination pesan, dan auto-scroll yang tidak mengganggu pengguna ketika membaca histori.
 
-Composer: textarea, tombol Kirim, validasi trim nonkosong, loading, cegah double submit, pertahankan draft jika gagal. Tidak ada pilihan sender_type. Tiket Selesai bersifat read-only. Tampilkan konfirmasi sebelum menyelesaikan laporan.
+Composer: textarea, tombol attachment dan Kirim, validasi pesan/lampiran, preview file, loading, cegah double submit, pertahankan draft jika gagal. Tidak ada pilihan sender_type. Tiket Selesai bersifat read-only. Tampilkan konfirmasi sebelum menyelesaikan laporan.
 
 ## 7. API flow
 

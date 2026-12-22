@@ -63,3 +63,36 @@ export interface CustomerServiceList<T> {
   perPage: number;
   totalPages: number;
 }
+
+export interface CustomerServiceUser {
+  id: string | number;
+  full_name?: string | null;
+  username?: string | null;
+  email?: string | null;
+  phone?: string | null;
+  gender?: string | null;
+  date_of_birth?: string | null;
+  address?: string | null;
+  city?: string | null;
+  province?: string | null;
+  country?: string | null;
+  profile_pic?: string | null;
+  picture?: string | null;
+  status?: string | number | null;
+  last_login?: string | null;
+  created_at?: string | null;
+}
+
+export interface CustomerMembershipNode {
+  level: string;
+  id: string | number;
+  code: string;
+  name: string;
+  children: CustomerMembershipNode[];
+}
+
+export interface CustomerMembershipTree {
+  uid: string | number;
+  highest_level: string | null;
+  items: CustomerMembershipNode[];
+}
