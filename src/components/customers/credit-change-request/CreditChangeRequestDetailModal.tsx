@@ -2,6 +2,7 @@
 
 import React, { useCallback, useEffect, useMemo, useState } from "react";
 import Image from "next/image";
+import ZoomableImage from "@/components/ui/ZoomableImage";
 import { AnimatePresence, motion } from "framer-motion";
 import {
   FaCalendarAlt,
@@ -289,8 +290,6 @@ function AttachmentPreview({
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [imagePreviewOpen, setImagePreviewOpen] = useState(false);
-  const [imageZoomed, setImageZoomed] = useState(false);
-  const [imageZoomOrigin, setImageZoomOrigin] = useState({ x: 50, y: 50 });
 
   useEffect(() => {
     let cancelled = false;
@@ -381,8 +380,6 @@ function AttachmentPreview({
                 type="button"
                 onClick={() => {
                   setImagePreviewOpen(true);
-                  setImageZoomed(false);
-                  setImageZoomOrigin({ x: 50, y: 50 });
                 }}
                 className="block w-full overflow-hidden rounded-xl border border-slate-200 bg-slate-50 text-left transition hover:border-sky-300"
               >
@@ -437,56 +434,16 @@ function AttachmentPreview({
                 type="button"
                 onClick={() => {
                   setImagePreviewOpen(false);
-                  setImageZoomed(false);
-                  setImageZoomOrigin({ x: 50, y: 50 });
                 }}
                 className="absolute right-4 top-4 z-10 rounded-xl bg-white/90 p-2 text-slate-700 shadow-sm transition hover:bg-white"
               >
                 <FaTimes className="h-5 w-5" />
               </button>
-              <div
-                className={`relative h-[80vh] w-full overflow-hidden bg-slate-100 ${
-                  imageZoomed ? "cursor-zoom-out" : "cursor-zoom-in"
-                }`}
-                onDoubleClick={(event) => {
-                  const rect = event.currentTarget.getBoundingClientRect();
-                  const x = ((event.clientX - rect.left) / rect.width) * 100;
-                  const y = ((event.clientY - rect.top) / rect.height) * 100;
-
-                  setImageZoomOrigin({ x, y });
-                  setImageZoomed((prev) => !prev);
-                }}
-                onMouseMove={(event) => {
-                  if (!imageZoomed) return;
-
-                  const rect = event.currentTarget.getBoundingClientRect();
-                  const x = ((event.clientX - rect.left) / rect.width) * 100;
-                  const y = ((event.clientY - rect.top) / rect.height) * 100;
-
-                  setImageZoomOrigin({
-                    x: Math.min(100, Math.max(0, x)),
-                    y: Math.min(100, Math.max(0, y)),
-                  });
-                }}
-              >
-                <Image
-                  src={previewUrl}
-                  alt={label}
-                  fill
-                  unoptimized
-                  className={`object-contain transition-transform duration-200 ${
-                    imageZoomed ? "scale-[1.8]" : "scale-100"
-                  }`}
-                  style={{
-                    transformOrigin: `${imageZoomOrigin.x}% ${imageZoomOrigin.y}%`,
-                  }}
-                />
-                <div className="pointer-events-none absolute bottom-4 left-1/2 -translate-x-1/2 rounded-full bg-white/85 px-3 py-1 text-xs font-medium text-slate-600 shadow-sm">
-                  {imageZoomed
-                    ? "Arahkan mouse ke area yang ingin dilihat, double click untuk reset zoom."
-                    : "Double click untuk zoom."}
-                </div>
-              </div>
+              <ZoomableImage
+                src={previewUrl}
+                alt={label}
+                className="h-[80vh] bg-slate-100"
+              />
             </motion.div>
           </motion.div>
         )}

@@ -23,6 +23,7 @@ import {
 import { BiCheckDouble } from "react-icons/bi";
 import ConfirmDialog from "@/components/ui/ConfirmDialog";
 import Pagination from "@/components/ui/Pagination";
+import ZoomableImage from "@/components/ui/ZoomableImage";
 import { useAuth } from "@/contexts/AuthContext";
 import {
   closeFeedback,
@@ -1071,8 +1072,14 @@ export default function CustomerServicePage() {
               </div>
             </div>
             <div className="min-h-0 flex-1 bg-gray-100 p-3">
-              {attachmentPreview.mimeType.startsWith("image/") ||
-              attachmentPreview.mimeType === "application/pdf" ? (
+              {attachmentPreview.mimeType.startsWith("image/") ? (
+                <ZoomableImage
+                  key={attachmentPreview.url}
+                  src={attachmentPreview.url}
+                  alt={attachmentPreview.fileName}
+                  className="h-[min(72dvh,calc(92dvh-8rem))] rounded-xl bg-white"
+                />
+              ) : attachmentPreview.mimeType === "application/pdf" ? (
                 <object
                   data={attachmentPreview.url}
                   type={attachmentPreview.mimeType}
