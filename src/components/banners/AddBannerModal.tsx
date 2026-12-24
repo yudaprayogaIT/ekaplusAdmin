@@ -3,7 +3,7 @@
 
 import React, { useEffect, useState } from "react";
 import { motion, AnimatePresence } from "framer-motion";
-import { FaCheckCircle, FaCropAlt, FaImage, FaTimes } from "react-icons/fa";
+import { FaCheckCircle, FaCropAlt, FaTimes } from "react-icons/fa";
 import Image from "next/image";
 import { useAuth } from "@/contexts/AuthContext";
 import {
@@ -17,6 +17,7 @@ import type { Banner, BannerType } from "@/types/banner";
 import { useUnsavedChanges } from "@/hooks/useUnsavedChanges";
 import UnsavedChangesDialog from "@/components/ui/UnsavedChangesDialog";
 import BannerImageEditor from "./BannerImageEditor";
+import BannerImagePicker from "./BannerImagePicker";
 
 type Product = {
   id: number;
@@ -628,59 +629,17 @@ export default function AddBannerModal({
                   Gambar Banner <span className="text-red-500">*</span>
                 </label>
                 <div className="space-y-3">
-                  <label className="flex flex-col items-center justify-center gap-3 px-6 py-8 border-2 border-dashed border-gray-300 rounded-xl cursor-pointer transition-all group hover:border-red-500 hover:bg-red-50">
-                    <div className="w-12 h-12 rounded-full flex items-center justify-center transition-colors bg-gray-100 group-hover:bg-red-100">
-                      <FaImage className="w-5 h-5 text-gray-400 group-hover:text-red-500 transition-colors" />
-                    </div>
-                    <div className="text-center">
-                      <span className="text-sm font-medium text-gray-700 group-hover:text-red-600 transition-colors">
-                        Pilih Gambar Banner
-                      </span>
-                      <p className="text-xs text-gray-500 mt-1">
-                        PNG, JPG, WebP (Maks. 5MB) — Rekomendasi: 1368 × 600 px
-                        (2,28:1)
-                      </p>
-                      <p className="mt-1 text-xs font-medium text-red-500">
-                        Crop, geser, zoom, dan putar gambar sebelum digunakan
-                      </p>
-                    </div>
-                    <input
-                      type="file"
-                      accept="image/png,image/jpeg,image/webp"
-                      className="hidden"
-                      disabled={saving}
-                      onChange={(e) => {
-                        const input = e.currentTarget;
-                        const file = input.files?.[0];
-                        if (file) {
-                          if (
-                            ![
-                              "image/png",
-                              "image/jpeg",
-                              "image/webp",
-                            ].includes(file.type)
-                          ) {
-                            setError(
-                              "Format gambar tidak didukung. Gunakan PNG, JPG, atau WebP.",
-                            );
-                            input.value = "";
-                            return;
-                          }
-                          if (file.size > 5 * 1024 * 1024) {
-                            setError(
-                              "Ukuran gambar terlalu besar. Maksimal 5MB",
-                            );
-                            input.value = "";
-                            return;
-                          }
-
-                          setPendingImageFile(file);
-                          setError(null);
-                          input.value = "";
-                        }
-                      }}
-                    />
-                  </label>
+                  <BannerImagePicker
+                    label="Pilih Gambar Banner"
+                    width={BANNER_WIDTH}
+                    height={BANNER_HEIGHT}
+                    disabled={saving}
+                    onSelect={(file) => {
+                      setPendingImageFile(file);
+                      setError(null);
+                    }}
+                    onError={setError}
+                  />
 
                   {imagePreview && (
                     <div

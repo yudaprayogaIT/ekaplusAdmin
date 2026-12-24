@@ -8,6 +8,7 @@ import { createRewardsRepository } from "@/services/rewards";
 import { REWARDS_DEMO_CHANGE_EVENT } from "@/services/rewards/mockRepository";
 import RewardsModuleShell from "./RewardsModuleShell";
 import { rewardsNavigation } from "./navigation";
+import { usePromoAccess } from "@/components/promos/promoAccess";
 
 type Snapshot = {
   redemptionPending: number;
@@ -24,6 +25,7 @@ const empty: Snapshot = { redemptionPending: 0, awardPending: 0, usageProcessing
 
 export default function RewardsOverviewPage() {
   const { token, hasPermission, hasRole } = useAuth();
+  const canManagePromo = usePromoAccess();
   const repository = useMemo(() => createRewardsRepository(token), [token]);
   const [snapshot, setSnapshot] = useState<Snapshot>(empty);
   const [loading, setLoading] = useState(true);
@@ -54,7 +56,9 @@ export default function RewardsOverviewPage() {
   useEffect(() => { void load(); }, [load]);
   useEffect(() => { const listener = () => void load(); window.addEventListener(REWARDS_DEMO_CHANGE_EVENT, listener); return () => window.removeEventListener(REWARDS_DEMO_CHANGE_EVENT, listener); }, [load]);
 
-  const allowedDestination = (group: string) => rewardsNavigation.find((item) => item.group === group && can(item.permission))?.href;
+  const allowedDestination = (group: string) => rewardsNavigation.find((item) => item.group === group && (
+    item.href === "/promos" ? canManagePromo("read") : can(item.permission)
+  ))?.href;
   const modules = [
     { title: "Program", description: "Atur program pencapaian, peserta, dan penyerahan hadiah langsung.", group: "program", icon: FaMedal },
     { title: "Promo", description: "Kelola diskon, harga khusus, dan manfaat langsung transaksi.", group: "promo", icon: FaTags },
@@ -90,6 +94,8 @@ export default function RewardsOverviewPage() {
 
     <section><h2 className="mb-3 font-bold text-gray-900">Aksi cepat</h2><div className="flex flex-wrap gap-2">{[
       ["Buat Program", "/programs?create=1", "program.create"], ["Buat Promo", "/promos?create=1", "promo.create"], ["Tambah Katalog Penukaran", "/loyalty/rewards?create=1", "loyalty_reward.create"], ["Buat Voucher", "/vouchers?create=1", "voucher_template.create"],
-    ].filter((item) => can(item[2])).map((item) => <Link key={item[0]} href={item[1]} className="rounded-xl bg-red-600 px-4 py-2.5 text-sm font-semibold text-white hover:bg-red-700">{item[0]}</Link>)}</div></section>
+    ].filter((item) => item[2] === "promo.create"
+      ? canManagePromo("read") && canManagePromo("create")
+      : can(item[2])).map((item) => <Link key={item[0]} href={item[1]} className="rounded-xl bg-red-600 px-4 py-2.5 text-sm font-semibold text-white hover:bg-red-700">{item[0]}</Link>)}</div></section>
   </div></RewardsModuleShell>;
 }

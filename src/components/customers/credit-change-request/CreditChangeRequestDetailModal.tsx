@@ -42,6 +42,12 @@ import {
   resolvePolicyDisplayName,
 } from "./utils";
 import { ResourceHistory } from "@/components/customers/ResourceHistory";
+import { SagaActionButtons } from "@/components/customers/SagaActionButtons";
+import {
+  canResyncSaga,
+  executeSagaAction,
+  type SagaAction,
+} from "@/services/sagaService";
 
 // Tambahkan status baru di sini jika attachment approval customer diwajibkan
 // sebelum action workflow (selain Reject) dapat dilanjutkan.
@@ -459,7 +465,9 @@ export function CreditChangeRequestDetailModal({
   onActionExecuted,
   demoMode = false,
 }: CreditChangeRequestDetailModalProps) {
-  const { token, isAuthenticated } = useAuth();
+  const { token, isAuthenticated, hasRole } = useAuth();
+  const canManageSaga = hasRole("administrator");
+  const [sagaAction, setSagaAction] = useState<SagaAction | null>(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [detail, setDetail] =
@@ -585,7 +593,17 @@ export function CreditChangeRequestDetailModal({
     setWaPreviewOpen(false);
   }, [isOpen, item?.id]);
 
-  const activeDetail = detail || null;
+  const activeDetail = detail?.id === item?.id ? detail : null;
+  const sagaStatus =
+    activeDetail?.saga_status === undefined
+      ? item?.sagaStatus
+      : activeDetail.saga_status;
+  const sagaId =
+    activeDetail?.sync_saga_id === undefined
+      ? item?.syncSagaId
+      : activeDetail.sync_saga_id;
+  const sagaControlsDisabled =
+    loading || executingActionId !== null || uploadingApprovalAttachment;
   const normalizedActions = useMemo(() => actions, [actions]);
   const attachmentUrl = getFileUrl(activeDetail?.identity_attachment);
   const customerApprovalAttachmentUrl = getFileUrl(
@@ -999,6 +1017,49 @@ export function CreditChangeRequestDetailModal({
     [executeAction],
   );
 
+  async function handleSagaAction(action: SagaAction) {
+    if (
+      !isOpen ||
+      !item ||
+      !token ||
+      !isAuthenticated ||
+      !canManageSaga ||
+      demoMode ||
+      !sagaId ||
+      sagaAction ||
+      sagaControlsDisabled
+    ) {
+      return;
+    }
+    if (action === "sync" && !canResyncSaga(sagaStatus)) return;
+
+    const label = action === "sync" ? "Resync" : "Rollback";
+    setSagaAction(action);
+    try {
+      await executeSagaAction(action, sagaId, token);
+      await loadDetail();
+      await onActionExecuted?.();
+      setResultModal({
+        isOpen: true,
+        type: "success",
+        title: `${label} Berhasil`,
+        message: `${label} Saga untuk "${item.code}" berhasil dipicu.`,
+      });
+    } catch (sagaError) {
+      setResultModal({
+        isOpen: true,
+        type: "error",
+        title: `${label} Gagal`,
+        message:
+          sagaError instanceof Error
+            ? sagaError.message
+            : `Gagal menjalankan ${label} Saga.`,
+      });
+    } finally {
+      setSagaAction(null);
+    }
+  }
+
   if (!isOpen || !item) return null;
 
   return (
@@ -1018,7 +1079,7 @@ export function CreditChangeRequestDetailModal({
             exit={{ opacity: 0, scale: 0.96, y: 12 }}
             className="flex max-h-[92vh] w-full max-w-4xl flex-col overflow-hidden rounded-2xl bg-white shadow-2xl"
           >
-            <div className="flex items-start justify-between gap-4 bg-gradient-to-r from-emerald-500 to-teal-600 px-6 py-5 text-white">
+            <div className="flex flex-wrap items-start justify-between gap-4 bg-gradient-to-r from-emerald-500 to-teal-600 px-6 py-5 text-white">
               <div className="min-w-0">
                 <p className="text-xs font-semibold uppercase tracking-[0.2em] text-emerald-100">
                   Credit Change Request
@@ -1035,7 +1096,7 @@ export function CreditChangeRequestDetailModal({
                   </span>
                 </div>
               </div>
-              <div className="flex items-start gap-3">
+              <div className="flex flex-wrap items-center gap-2">
                 <span
                   className={`inline-flex rounded-full border px-3 py-1 text-xs font-semibold ${getStatusBadgeTone(
                     currentStatus,
@@ -1043,9 +1104,20 @@ export function CreditChangeRequestDetailModal({
                 >
                   {displayText(currentStatus)}
                 </span>
+                {!demoMode && (
+                  <SagaActionButtons
+                    sagaStatus={sagaStatus}
+                    sagaId={sagaId}
+                    canManage={canManageSaga}
+                    pendingAction={sagaAction}
+                    disabled={sagaControlsDisabled}
+                    onAction={(action) => void handleSagaAction(action)}
+                  />
+                )}
                 <button
                   type="button"
                   onClick={onClose}
+                  aria-label="Tutup detail"
                   className="rounded-xl bg-white/15 p-2 transition hover:bg-white/25"
                 >
                   <FaTimes className="h-5 w-5" />
@@ -1448,7 +1520,7 @@ export function CreditChangeRequestDetailModal({
                         Saga Status
                       </p>
                       <p className="mt-1 rounded-xl bg-slate-50 p-3 text-sm text-slate-800">
-                        {displayText(activeDetail?.saga_status)}
+                        {displayText(sagaStatus)}
                       </p>
                     </div>
                     <div>
@@ -1456,7 +1528,7 @@ export function CreditChangeRequestDetailModal({
                         Sync Saga ID
                       </p>
                       <p className="mt-1 rounded-xl bg-slate-50 p-3 text-sm text-slate-800">
-                        {displayText(activeDetail?.sync_saga_id)}
+                        {displayText(sagaId)}
                       </p>
                     </div>
                     <div>
@@ -1557,7 +1629,7 @@ export function CreditChangeRequestDetailModal({
                     <WorkflowActionBar
                       actions={normalizedActions}
                       loadingActionId={executingActionId}
-                      disabled={loading}
+                      disabled={loading || sagaAction !== null}
                       getActionTourAttribute={(workflowAction) =>
                         demoMode &&
                         workflowAction.action.toLowerCase().includes("approve")

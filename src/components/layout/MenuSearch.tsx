@@ -10,6 +10,7 @@ import { useAuth } from "@/contexts/AuthContext";
 import { MenuItem } from "./Sidebar";
 import { isRewardsDemoMode } from "@/config/rewardsBenefits";
 import { rewardsNavigation } from "@/components/rewards-benefits/navigation";
+import { usePromoAccess } from "@/components/promos/promoAccess";
 
 interface MenuSearchProps {
   allMenuItems: MenuItem[];
@@ -19,6 +20,7 @@ export default function MenuSearch({ allMenuItems }: MenuSearchProps) {
   const router = useRouter();
   const pathname = usePathname() || "/";
   const { isAuthenticated, hasPermission, hasAnyPermission, hasAnyRole } = useAuth();
+  const canManagePromo = usePromoAccess();
   const [searchQuery, setSearchQuery] = useState("");
   const [isOpen, setIsOpen] = useState(false);
   const [selectedIndex, setSelectedIndex] = useState(0);
@@ -29,6 +31,7 @@ export default function MenuSearch({ allMenuItems }: MenuSearchProps) {
   const filteredMenus = allMenuItems.filter((item) => {
     // Check authentication
     if (item.requireAuth && !isAuthenticated) return false;
+    if (item.href === "/promos" && !canManagePromo("read")) return false;
 
     // Check permissions. The isolated demo role may inspect all demo-only rewards routes.
     const isRewardsRoute = rewardsNavigation.some((entry) => entry.href === item.href);

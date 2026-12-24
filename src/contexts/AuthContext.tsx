@@ -169,6 +169,7 @@ type AuthContextType = {
   currentRole: Role | null;
   roles: Role[];
   permissions: string[];
+  permissionRules: PermissionRule[];
   isAuthenticated: boolean;
   isLoading: boolean;
   token: string | null;
@@ -508,7 +509,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [currentRole, setCurrentRole] = useState<Role | null>(null);
   const [roles, setRoles] = useState<Role[]>([]);
   const [permissions, setPermissions] = useState<string[]>([]);
-  const [, setPermissionRules] = useState<PermissionRule[]>([]);
+  const [permissionRules, setPermissionRules] = useState<PermissionRule[]>([]);
   const [token, setToken] = useState<string | null>(null);
   const [isLoading, setIsLoading] = useState(true);
   const [dataLoaded, setDataLoaded] = useState(false);
@@ -796,6 +797,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     currentRole,
     roles,
     permissions,
+    permissionRules,
     isAuthenticated: currentUser !== null,
     isLoading,
     token,

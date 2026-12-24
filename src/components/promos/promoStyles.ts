@@ -1,0 +1,5 @@
+export const promoPanel = "rounded-2xl border border-gray-100 bg-white p-4 text-gray-900 shadow-sm sm:p-5";
+export const promoInput = "w-full min-w-0 rounded-xl border border-gray-200 bg-white px-3 py-2 text-sm text-gray-700 transition focus:ring-2 focus:ring-red-500 aria-invalid:border-red-500";
+export const promoButton = "inline-flex min-h-10 items-center justify-center gap-2 rounded-xl border border-gray-200 bg-white px-3 py-2 text-sm font-semibold text-gray-700 hover:bg-gray-50 focus-visible:ring-2 focus-visible:ring-red-500 disabled:cursor-not-allowed disabled:opacity-50";
+export const promoPrimary = "inline-flex min-h-10 items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-red-500 to-red-600 px-4 py-2 text-sm font-semibold text-white shadow-sm shadow-red-200 hover:from-red-600 hover:to-red-700 focus-visible:ring-2 focus-visible:ring-red-500 disabled:cursor-not-allowed disabled:opacity-50";
+export const promoAction = "inline-flex min-h-10 items-center rounded-lg px-2 text-sm font-semibold text-red-700 hover:underline focus-visible:ring-2 focus-visible:ring-red-500 disabled:opacity-50";

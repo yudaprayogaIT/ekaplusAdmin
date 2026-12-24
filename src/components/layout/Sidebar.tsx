@@ -10,6 +10,7 @@ import { useAuth } from "@/contexts/AuthContext";
 import { dispatchOpenLoginModal } from "@/lib/loginPrompt";
 import { isRewardsDemoMode } from "@/config/rewardsBenefits";
 import { rewardsNavigation } from "@/components/rewards-benefits/navigation";
+import { usePromoAccess } from "@/components/promos/promoAccess";
 import {
   FaHeart,
   FaShoppingBag,
@@ -39,6 +40,7 @@ import {
   FaStar,
   FaGift,
 } from "react-icons/fa";
+import { RiCustomerService2Line } from "react-icons/ri";
 import { BiSolidPurchaseTag, BiSolidUserDetail } from "react-icons/bi";
 import { AiFillProduct } from "react-icons/ai";
 import { GiKnightBanner } from "react-icons/gi";
@@ -80,6 +82,14 @@ const MAIN_MENU: MenuItem[] = [
     requireAuth: true,
   },
 
+  {
+    label: "Customer Service",
+    href: "/customer-service",
+    icon: <RiCustomerService2Line className="w-4 h-4" />,
+    category: "Customer",
+    permission: "feedback.read",
+    requireAuth: true,
+  },
   // {
   //   label: "Inbox",
   //   href: "/inbox",
@@ -258,14 +268,6 @@ const CATALOG_SUBMENU: MenuItem[] = [
 ];
 
 const CUSTOMER_SUBMENU: MenuItem[] = [
-  {
-    label: "Customer Service",
-    href: "/customer-service",
-    icon: <FaEnvelope className="w-4 h-4" />,
-    category: "Customer",
-    permission: "feedback.read",
-    requireAuth: true,
-  },
   // {
   //   label: "Data Customer",
   //   href: "/customers/data",
@@ -329,9 +331,7 @@ const REWARDS_SUBMENU: MenuItem[] = [
     href: "/promos",
     icon: <FaTags className="w-4 h-4" />,
     category: "Rewards & Benefits",
-    permissions: rewardsNavigation
-      .filter((item) => item.group === "promo")
-      .map((item) => item.permission),
+    permission: "promo.read",
     requireAuth: true,
   },
   {
@@ -450,6 +450,7 @@ export default function Sidebar({ collapsed, setCollapsed }: SidebarProps) {
     currentRole,
     logout,
   } = useAuth();
+  const canManagePromo = usePromoAccess();
 
   // Single state for accordion - only one submenu can be open at a time
   const [openSubmenu, setOpenSubmenu] = useState<SubmenuName>(null);
@@ -465,6 +466,7 @@ export default function Sidebar({ collapsed, setCollapsed }: SidebarProps) {
 
   const canSeeMenu = (item: MenuItem): boolean => {
     if (item.requireAuth && !isAuthenticated) return false;
+    if (item.href === "/promos") return canManagePromo("read");
     if (item.roles && !hasAnyRole(item.roles)) return false;
     if (
       isRewardsDemoMode &&
@@ -490,7 +492,7 @@ export default function Sidebar({ collapsed, setCollapsed }: SidebarProps) {
       Voucher: "voucher",
     };
     const group = groupByLabel[item.label];
-    if (!group) return item.href;
+    if (!group || group === "promo") return item.href;
     const firstAllowed = rewardsNavigation.find(
       (entry) =>
         entry.group === group &&
@@ -599,7 +601,7 @@ export default function Sidebar({ collapsed, setCollapsed }: SidebarProps) {
         <Link
           href={targetHref}
           className="no-underline block"
-          onClick={(e) => handleMenuClick(e, active)}
+          onClick={(e) => handleMenuClick(e, active && m.href !== "/promos")}
         >
           <motion.div
             whileHover={{ scale: 1.02 }}
@@ -874,12 +876,9 @@ export default function Sidebar({ collapsed, setCollapsed }: SidebarProps) {
 
                 <div className="my-3 border-t border-gray-100 mx-1" />
 
-                {/* {renderSubmenuParent(
-                  "Rewards & Benefits",
-                  <FaGift className="w-5 h-5" />,
-                  "rewards",
-                  REWARDS_SUBMENU,
-                )} */}
+                {REWARDS_SUBMENU.filter(
+                  (item) => item.href === "/promos" && canSeeMenu(item),
+                ).map((item) => renderMenuItem(item))}
 
                 <div className="my-3 border-t border-gray-100 mx-1" />
 

@@ -4,6 +4,7 @@ import React from "react";
 import {
   FilterState,
   EntityFilterConfig,
+  FilterFieldDef,
   GobackOperator,
   FilterValue,
 } from "@/types/filter";
@@ -11,12 +12,19 @@ import ValueInput from "./ValueInput";
 import { FaTimes } from "react-icons/fa";
 import type { Category } from "@/types";
 
+export type RenderFilterValue = (
+  field: FilterFieldDef,
+  value: FilterValue,
+  onChange: (value: FilterValue) => void,
+) => React.ReactNode;
+
 interface FilterRowProps {
   filter: FilterState;
   config: EntityFilterConfig;
   onChange: (updated: FilterState) => void;
   onRemove: () => void;
   categories?: Category[]; // For relation fields
+  renderValue?: RenderFilterValue;
 }
 
 export default function FilterRow({
@@ -25,6 +33,7 @@ export default function FilterRow({
   onChange,
   onRemove,
   categories,
+  renderValue,
 }: FilterRowProps) {
   const selectedField = config.fields.find((f) => f.field === filter.field);
 
@@ -34,6 +43,7 @@ export default function FilterRow({
     is: "is",
     "is not": "is set",
   };
+  const changeValue = (value: FilterValue) => onChange({ ...filter, value });
 
   return (
     <div className="flex flex-col gap-2 rounded-lg bg-gray-50 p-3 sm:flex-row sm:items-center">
@@ -90,18 +100,9 @@ export default function FilterRow({
 
       {/* Value Input (Dynamic based on field type and operator) */}
       {filter.operator && (
-        <ValueInput
-          fieldDef={selectedField}
-          operator={filter.operator}
-          value={filter.value}
-          onChange={(newValue) => {
-            onChange({
-              ...filter,
-              value: newValue,
-            });
-          }}
-          categories={categories}
-        />
+        (selectedField && renderValue?.(selectedField, filter.value, changeValue)) ??
+        <ValueInput fieldDef={selectedField} operator={filter.operator} value={filter.value}
+          onChange={changeValue} categories={categories} />
       )}
 
       {/* Remove Button */}

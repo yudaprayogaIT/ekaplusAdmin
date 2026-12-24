@@ -2,6 +2,29 @@
 
 import { EntityFilterConfig } from "@/types/filter";
 
+export const PROMO_FILTER_FIELDS: EntityFilterConfig = {
+  entity: "promo",
+  fields: [
+    {
+      field: "is_active",
+      label: "Aktivasi",
+      type: "select",
+      operators: ["="],
+      options: [{ value: 1, label: "Aktif" }, { value: 0, label: "Nonaktif" }],
+    },
+    {
+      field: "is_featured",
+      label: "Unggulan",
+      type: "select",
+      operators: ["="],
+      options: [{ value: 1, label: "Unggulan" }, { value: 0, label: "Reguler" }],
+    },
+    { field: "end_date", label: "Periode dari (WIB)", type: "date", operators: [">="] },
+    { field: "start_date", label: "Periode sampai (WIB)", type: "date", operators: ["<="] },
+    { field: "branches.branch.id", label: "Cabang Terpilih", type: "relation", operators: ["="] },
+  ],
+};
+
 // Product filter fields
 export const PRODUCT_FILTER_FIELDS: EntityFilterConfig = {
   entity: "product",

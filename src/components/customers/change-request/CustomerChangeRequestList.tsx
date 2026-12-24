@@ -19,6 +19,7 @@ import { useAuth } from "@/contexts/AuthContext";
 import { useFilters } from "@/hooks/useFilters";
 import type { FilterTriple } from "@/types/filter";
 import { CustomerChangeRequestDetailModal } from "./CustomerChangeRequestDetailModal";
+import { fetchEntityRows } from "./resources";
 import type { CustomerChangeRequest } from "./types";
 import { useResourceStatusOptions } from "@/hooks/useResourceStatusOptions";
 
@@ -128,27 +129,6 @@ function normalizedEntityType(
     return "branch_customer";
   }
   return "unknown";
-}
-
-async function fetchEntityRows<T>(params: {
-  endpoint: string;
-  ids: number[];
-  fields: string[];
-  token: string;
-}): Promise<T[]> {
-  if (params.ids.length === 0) return [];
-  const response = await apiFetch(
-    getQueryUrl(params.endpoint, {
-      fields: params.fields,
-      filters: [["id", "in", params.ids]],
-      limit: params.ids.length,
-    }),
-    { method: "GET", cache: "no-store" },
-    params.token,
-  );
-  if (!response.ok) return [];
-  const json = await response.json();
-  return Array.isArray(json?.data) ? (json.data as T[]) : [];
 }
 
 async function enrichEntityDisplayNames(

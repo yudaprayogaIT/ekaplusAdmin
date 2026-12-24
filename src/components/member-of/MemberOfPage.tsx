@@ -10,7 +10,6 @@ import React, {
 } from "react";
 import { AnimatePresence, motion } from "framer-motion";
 import {
-  FaBuilding,
   FaChevronLeft,
   FaChevronRight,
   FaPlus,
@@ -28,10 +27,12 @@ import { useAuth } from "@/contexts/AuthContext";
 import {
   API_CONFIG,
   apiFetch,
-  getApiUrl,
   getQueryUrl,
   getResourceUrl,
 } from "@/config/api";
+import { getCustomerMembershipTree } from "@/services/customerService";
+import type { CustomerMembershipTree } from "@/types/customerService";
+import MembershipTreeNode, { membershipLabel } from "./MembershipTreeNode";
 import { fetchAllQueryRows } from "@/utils/fetchAllQueryRows";
 
 type RefType = "nbid" | "gpid" | "gcid" | "bcid";
@@ -44,28 +45,6 @@ type MemberOfListRow = {
   ref_type?: string | null;
   ref_id?: number | string | null;
   created_at?: string | null;
-};
-
-type MemberOfDetail = MemberOfListRow & {
-  is_owner?: number | boolean | null;
-  is_sharing?: number | boolean | null;
-  share_from?: number | string | null;
-  status?: string | null;
-  created_at?: string | null;
-  updated_at?: string | null;
-};
-
-type HierarchyBranchCustomer = {
-  id: number;
-  name?: string | null;
-  _relations?: {
-    branch?: { city?: string | null } | null;
-    gcid?: { gc_name?: string | null; name?: string | null } | null;
-  } | null;
-};
-
-type PolicyHierarchyResponse = {
-  data?: { data?: { bcs?: HierarchyBranchCustomer[] | null } | null } | null;
 };
 
 type LookupOption = {
@@ -144,19 +123,6 @@ function serverMessage(json: unknown, fallback: string): string {
     if (typeof message === "string" && message.trim()) return message;
   }
   return fallback;
-}
-
-function formatDate(value?: string | null): string {
-  if (!value) return "-";
-  const date = new Date(value);
-  if (Number.isNaN(date.getTime())) return "-";
-  return date.toLocaleString("id-ID", {
-    day: "2-digit",
-    month: "short",
-    year: "numeric",
-    hour: "2-digit",
-    minute: "2-digit",
-  });
 }
 
 function refLabel(value?: string | null): string {
@@ -613,29 +579,23 @@ function AddMemberOfModal({
 }
 
 function MemberOfDetailModal({
-  open,
-  detail,
-  userName,
-  referenceName,
-  hierarchy,
-  hierarchyError,
+  row,
+  tree,
+  error,
   loading,
   onClose,
 }: {
-  open: boolean;
-  detail: MemberOfDetail | null;
-  userName: string;
-  referenceName: string;
-  hierarchy: HierarchyBranchCustomer[];
-  hierarchyError: string | null;
+  row: MemberOfListRow | null;
+  tree: CustomerMembershipTree | null;
+  error: string | null;
   loading: boolean;
   onClose: () => void;
 }) {
-  const userId = toId(detail?.user_id) ?? toId(detail?.user);
+  const userId = tree?.uid ?? toId(row?.user_id) ?? toId(row?.user);
 
   return (
     <AnimatePresence>
-      {open ? (
+      {row ? (
         <div
           className="fixed inset-0 z-50 flex items-center justify-center bg-black/45 p-4"
           onClick={(event) => event.target === event.currentTarget && onClose()}
@@ -652,8 +612,11 @@ function MemberOfDetailModal({
                   Detail Member Of
                 </p>
                 <h2 className="mt-1 text-xl font-bold">
-                  {userName || memberUserName(detail)}
+                  {memberUserName(row)}
                 </h2>
+                {userId !== null && (
+                  <p className="mt-1 text-xs text-slate-300">User ID: {userId}</p>
+                )}
               </div>
               <button type="button" onClick={onClose} className="rounded-xl p-2 hover:bg-white/15">
                 <HiXMark className="h-6 w-6" />
@@ -666,97 +629,33 @@ function MemberOfDetailModal({
                   <FaSpinner className="h-5 w-5 animate-spin text-red-500" />
                   Memuat detail...
                 </div>
-              ) : detail ? (
-                <div className="space-y-4">
-                  <div className="grid gap-3 sm:grid-cols-2">
-                    <div className="rounded-2xl border border-purple-100 bg-purple-50 p-4">
-                      <div className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wide text-purple-600">
-                        <FaUser /> User
-                      </div>
-                      <p className="mt-2 font-bold text-gray-900">{userName || `User #${userId ?? "-"}`}</p>
-                      <p className="mt-1 text-xs text-gray-500">ID: {userId ?? "-"}</p>
-                    </div>
-                    <div className="rounded-2xl border border-blue-100 bg-blue-50 p-4">
-                      <div className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wide text-blue-600">
-                        <FaBuilding /> {refLabel(detail.ref_type)}
-                      </div>
-                      <p className="mt-2 font-bold text-gray-900">
-                        {referenceName || `${refLabel(detail.ref_type)} #${detail.ref_id ?? "-"}`}
-                      </p>
-                      <p className="mt-1 text-xs text-gray-500">ref_id: {detail.ref_id ?? "-"}</p>
-                    </div>
-                  </div>
-
-                  <dl className="divide-y divide-gray-100 overflow-hidden rounded-2xl border border-gray-200">
-                    {[
-                      ["Member ID", detail.id],
-                      ["Ref Type", detail.ref_type || "-"],
-                      ["Owner", detail.is_owner ? "Ya" : "Tidak"],
-                      ["Sharing", detail.is_sharing ? "Ya" : "Tidak"],
-                      ["Share From", detail.share_from ?? "-"],
-                      ["Status", detail.status || "-"],
-                      ["Dibuat", formatDate(detail.created_at)],
-                      ["Diperbarui", formatDate(detail.updated_at)],
-                    ].map(([label, value]) => (
-                      <div key={String(label)} className="flex justify-between gap-4 px-4 py-3 text-sm">
-                        <dt className="text-gray-500">{label}</dt>
-                        <dd className="text-right font-semibold text-gray-800">{String(value)}</dd>
-                      </div>
+              ) : error ? (
+                <p role="alert" className="rounded-xl bg-red-50 p-4 text-sm text-red-700">
+                  {error}
+                </p>
+              ) : tree?.items.length ? (
+                <section>
+                  <h3 className="text-sm font-semibold text-gray-800">
+                    Cakupan Akses Customer
+                  </h3>
+                  {tree.highest_level && (
+                    <p className="mt-1 text-xs text-gray-500">
+                      Level tertinggi: {membershipLabel(tree.highest_level)}
+                    </p>
+                  )}
+                  <div className="mt-4 space-y-2">
+                    {tree.items.map((node) => (
+                      <MembershipTreeNode
+                        key={`${node.level}-${node.id}`}
+                        node={node}
+                      />
                     ))}
-                  </dl>
-
-                  <section className="rounded-2xl border border-indigo-100 bg-indigo-50/40 p-4">
-                    <div className="mb-3 flex items-start justify-between gap-3">
-                      <div>
-                        <h3 className="text-sm font-semibold text-gray-800">
-                          Customer Dalam Cakupan Akses
-                        </h3>
-                        <p className="mt-1 text-xs text-gray-500">
-                          Daftar Branch Customer dalam hierarchy {refLabel(detail.ref_type)} yang dipilih.
-                        </p>
-                      </div>
-                      <span className="whitespace-nowrap rounded-full bg-white px-3 py-1 text-xs font-medium text-indigo-700 ring-1 ring-indigo-100">
-                        {hierarchy.length} customer
-                      </span>
-                    </div>
-
-                    {hierarchyError ? (
-                      <div className="rounded-xl border border-red-200 bg-red-50 p-3 text-sm text-red-700">
-                        {hierarchyError}
-                      </div>
-                    ) : hierarchy.length > 0 ? (
-                      <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
-                        {hierarchy.map((branch) => {
-                          const gcName =
-                            branch._relations?.gcid?.gc_name?.trim() ||
-                            branch._relations?.gcid?.name?.trim() ||
-                            "-";
-                          const city = branch._relations?.branch?.city?.trim() || "-";
-
-                          return (
-                            <div
-                              key={branch.id}
-                              className="rounded-xl border border-indigo-100 bg-white p-3"
-                            >
-                              <p className="text-sm font-bold text-slate-900">
-                                {gcName} - {city}
-                              </p>
-                              <p className="mt-1 text-sm font-semibold text-indigo-700">
-                                {branch.name || `Branch Customer #${branch.id}`}
-                              </p>
-                            </div>
-                          );
-                        })}
-                      </div>
-                    ) : (
-                      <div className="rounded-xl border border-dashed border-indigo-200 bg-white/70 p-3 text-sm text-slate-500">
-                        Tidak ada Branch Customer dalam cakupan akses ini.
-                      </div>
-                    )}
-                  </section>
-                </div>
+                  </div>
+                </section>
               ) : (
-                <p className="py-12 text-center text-sm text-red-600">Detail tidak dapat dimuat.</p>
+                <p className="rounded-xl bg-gray-50 p-4 text-center text-sm text-gray-500">
+                  User belum memiliki relasi Member Of.
+                </p>
               )}
             </div>
           </motion.div>
@@ -777,17 +676,11 @@ export default function MemberOfPage() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [addOpen, setAddOpen] = useState(false);
-  const [detailOpen, setDetailOpen] = useState(false);
+  const [detailRow, setDetailRow] = useState<MemberOfListRow | null>(null);
   const [detailLoading, setDetailLoading] = useState(false);
-  const [detail, setDetail] = useState<MemberOfDetail | null>(null);
-  const [detailUserName, setDetailUserName] = useState("");
-  const [detailReferenceName, setDetailReferenceName] = useState("");
-  const [detailHierarchy, setDetailHierarchy] = useState<
-    HierarchyBranchCustomer[]
-  >([]);
-  const [detailHierarchyError, setDetailHierarchyError] = useState<
-    string | null
-  >(null);
+  const [detailTree, setDetailTree] = useState<CustomerMembershipTree | null>(null);
+  const [detailError, setDetailError] = useState<string | null>(null);
+  const detailRequest = useRef(0);
   const [result, setResult] = useState<{ open: boolean; message: string }>({
     open: false,
     message: "",
@@ -844,101 +737,33 @@ export default function MemberOfPage() {
   const openDetail = useCallback(
     async (row: MemberOfListRow) => {
       if (!token) return;
-      setDetailOpen(true);
+      const request = ++detailRequest.current;
+      setDetailRow(row);
       setDetailLoading(true);
-      setDetail({ ...row });
-      setDetailUserName(memberUserName(row));
-      setDetailReferenceName("");
-      setDetailHierarchy([]);
-      setDetailHierarchyError(null);
+      setDetailTree(null);
+      setDetailError(null);
       try {
-        const response = await apiFetch(
-          getResourceUrl(API_CONFIG.ENDPOINTS.MEMBER_OF, row.id),
-          { method: "GET", cache: "no-store" },
-          token,
-        );
-        const json = (await response.json().catch(() => null)) as ApiEnvelope<MemberOfDetail> | null;
-        if (!response.ok || !json?.data) {
-          throw new Error(serverMessage(json, "Gagal memuat detail member"));
+        const userId = toId(row.user_id) ?? toId(row.user);
+        if (userId === null) {
+          throw new Error("ID user tidak tersedia untuk memuat Member Of.");
         }
-        const nextDetail = json.data;
-        setDetail(nextDetail);
-
-        const userId = toId(nextDetail.user_id) ?? toId(nextDetail.user);
-        const type = nextDetail.ref_type as RefType | undefined;
-        const referenceId = toId(nextDetail.ref_id);
-        const lookups: Promise<void>[] = [];
-
-        if (userId !== null) {
-          lookups.push(
-            loadUsers(token).then((options) => {
-              const matched = options.find((option) => option.id === userId);
-              if (matched) setDetailUserName(matched.label);
-            }).catch(() => undefined),
-          );
-        }
-        if (type && type in REF_CONFIG && referenceId !== null) {
-          lookups.push(
-            loadReferences(type, token).then((options) => {
-              setDetailReferenceName(options.find((option) => option.id === referenceId)?.label || "");
-            }).catch(() => undefined),
-          );
-          lookups.push(
-            apiFetch(
-              getApiUrl(
-                `${API_CONFIG.ENDPOINTS.BRANCH_CUSTOMER_V2}/method/get_policy_hierarchy`,
-              ),
-              {
-                method: "POST",
-                cache: "no-store",
-                body: JSON.stringify({
-                  level: type,
-                  value: referenceId,
-                  format: "full",
-                  entities: ["bcs"],
-                  query: {
-                    bcs: {
-                      fields: ["id", "name", "branch.city", "gcid"],
-                    },
-                    gcs: { fields: ["id", "gc_name"] },
-                    gps: { fields: ["id", "gp_name"] },
-                    nb: { fields: ["id", "nb_name"] },
-                  },
-                }),
-              },
-              token,
-            )
-              .then(async (hierarchyResponse) => {
-                if (!hierarchyResponse.ok) {
-                  throw new Error(
-                    `Gagal memuat hierarchy customer (${hierarchyResponse.status})`,
-                  );
-                }
-                const hierarchyJson =
-                  (await hierarchyResponse.json()) as PolicyHierarchyResponse;
-                const hierarchyRows = hierarchyJson.data?.data?.bcs;
-                setDetailHierarchy(
-                  Array.isArray(hierarchyRows) ? hierarchyRows : [],
-                );
-              })
-              .catch((hierarchyError) => {
-                setDetailHierarchyError(
-                  hierarchyError instanceof Error
-                    ? hierarchyError.message
-                    : "Gagal memuat hierarchy customer",
-                );
-              }),
-          );
-        }
-        await Promise.all(lookups);
+        const tree = await getCustomerMembershipTree(token, userId);
+        if (detailRequest.current === request) setDetailTree(tree);
       } catch (err) {
-        setError(err instanceof Error ? err.message : "Gagal memuat detail member");
+        if (detailRequest.current === request) {
+          setDetailError(err instanceof Error ? err.message : "Gagal memuat detail member");
+        }
       } finally {
-        setDetailLoading(false);
+        if (detailRequest.current === request) setDetailLoading(false);
       }
     },
     [token],
   );
+
+  function closeDetail() {
+    detailRequest.current++;
+    setDetailRow(null);
+  }
 
   const columns = useMemo<EntityTableColumn<MemberOfListRow>[]>(
     () => [
@@ -1105,14 +930,11 @@ export default function MemberOfPage() {
       ) : null}
 
       <MemberOfDetailModal
-        open={detailOpen}
-        detail={detail}
-        userName={detailUserName}
-        referenceName={detailReferenceName}
-        hierarchy={detailHierarchy}
-        hierarchyError={detailHierarchyError}
+        row={detailRow}
+        tree={detailTree}
+        error={detailError}
         loading={detailLoading}
-        onClose={() => setDetailOpen(false)}
+        onClose={closeDetail}
       />
 
       <ActionResultModal

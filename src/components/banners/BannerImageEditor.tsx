@@ -11,15 +11,19 @@ import {
   FaUndo,
 } from "react-icons/fa";
 
-const OUTPUT_WIDTH = 1368;
-const OUTPUT_HEIGHT = 600;
 const MAX_OUTPUT_SIZE = 5 * 1024 * 1024;
 
 type Point = { x: number; y: number };
 type Size = { width: number; height: number };
 
+export type ImageCrop = Size & { label: string; fileSuffix: string };
+export const bannerImageCrop: ImageCrop = {
+  width: 1368, height: 600, label: "Gambar Banner", fileSuffix: "banner",
+};
+
 type Props = {
   file: File;
+  crop?: ImageCrop;
   onCancel: () => void;
   onConfirm: (file: File) => void;
 };
@@ -48,9 +52,11 @@ function canvasToBlob(
 
 export default function BannerImageEditor({
   file,
+  crop = bannerImageCrop,
   onCancel,
   onConfirm,
 }: Props) {
+  const { width, height, label, fileSuffix } = crop;
   const viewportRef = useRef<HTMLDivElement>(null);
   const imageRef = useRef<HTMLImageElement | null>(null);
   const dragRef = useRef<{
@@ -148,6 +154,7 @@ export default function BannerImageEditor({
     },
     [imageSize, rotation, viewportSize, zoom],
   );
+  const fittedOffset = clampOffset(offset);
 
   function handleZoom(nextZoom: number) {
     const value = Math.max(1, Math.min(3, nextZoom));
@@ -174,7 +181,7 @@ export default function BannerImageEditor({
     dragRef.current = {
       pointerId: event.pointerId,
       start: { x: event.clientX, y: event.clientY },
-      origin: offset,
+      origin: fittedOffset,
     };
   }
 
@@ -205,17 +212,17 @@ export default function BannerImageEditor({
 
     try {
       const canvas = document.createElement("canvas");
-      canvas.width = OUTPUT_WIDTH;
-      canvas.height = OUTPUT_HEIGHT;
+      canvas.width = width;
+      canvas.height = height;
       const context = canvas.getContext("2d");
       if (!context) throw new Error("Editor gambar tidak tersedia");
 
-      const outputScale = OUTPUT_WIDTH / viewportSize.width;
+      const outputScale = width / viewportSize.width;
       context.imageSmoothingEnabled = true;
       context.imageSmoothingQuality = "high";
       context.translate(
-        OUTPUT_WIDTH / 2 + offset.x * outputScale,
-        OUTPUT_HEIGHT / 2 + offset.y * outputScale,
+        width / 2 + fittedOffset.x * outputScale,
+        height / 2 + fittedOffset.y * outputScale,
       );
       context.rotate((rotation * Math.PI) / 180);
       context.scale(
@@ -242,8 +249,8 @@ export default function BannerImageEditor({
       const originalName = file.name.replace(/\.[^.]+$/, "");
       const outputFile = new File(
         [blob],
-        `${originalName}-banner.${extensionForMimeType(outputMimeType)}`,
-        { type: outputMimeType, lastModified: Date.now() },
+        `${originalName}-${fileSuffix}.${extensionForMimeType(blob.type)}`,
+        { type: blob.type, lastModified: Date.now() },
       );
       onConfirm(outputFile);
     } catch (editorError) {
@@ -273,7 +280,7 @@ export default function BannerImageEditor({
               id="banner-image-editor-title"
               className="font-semibold text-white"
             >
-              Sesuaikan Gambar Banner
+              Sesuaikan {label}
             </h3>
             <p className="text-xs text-white/60">
               Geser gambar untuk menentukan area yang tampil di aplikasi
@@ -298,13 +305,13 @@ export default function BannerImageEditor({
             onPointerUp={handlePointerEnd}
             onPointerCancel={handlePointerEnd}
             className="relative mx-auto w-full cursor-grab touch-none select-none overflow-hidden rounded-xl bg-neutral-900 active:cursor-grabbing"
-            style={{ aspectRatio: `${OUTPUT_WIDTH} / ${OUTPUT_HEIGHT}` }}
+            style={{ aspectRatio: `${width} / ${height}`, maxWidth: `${(60 * width) / height}vh` }}
           >
             {imageUrl && (
               <div
                 className="absolute left-1/2 top-1/2"
                 style={{
-                  transform: `translate(${offset.x}px, ${offset.y}px)`,
+                  transform: `translate(${fittedOffset.x}px, ${fittedOffset.y}px)`,
                 }}
               >
                 {/* Native img is required because this element is also the canvas source. */}
@@ -339,7 +346,7 @@ export default function BannerImageEditor({
               <div className="absolute left-0 top-2/3 w-full border-t border-white/20" />
             </div>
             <span className="pointer-events-none absolute bottom-2 left-2 rounded bg-black/60 px-2 py-1 text-[11px] text-white/80">
-              Preview aplikasi · 1368 × 600 px
+              Preview aplikasi · {width} × {height} px
             </span>
           </div>
 

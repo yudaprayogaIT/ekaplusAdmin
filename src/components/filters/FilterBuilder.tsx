@@ -11,7 +11,7 @@ import {
   saveFiltersToStorage,
   loadFiltersFromStorage,
 } from "@/utils/filterUtils";
-import FilterRow from "./FilterRow";
+import FilterRow, { type RenderFilterValue } from "./FilterRow";
 import FilterPresetDropdown from "./FilterPresetDropdown";
 import { FaFilter, FaPlus, FaChevronDown } from "react-icons/fa";
 import { motion, AnimatePresence } from "framer-motion";
@@ -24,6 +24,7 @@ interface FilterBuilderProps {
   initialFilters?: FilterTriple[]; // Optional initial filters
   categories?: Category[]; // For relation fields
   dropdownAlign?: "left" | "right";
+  renderValue?: RenderFilterValue;
 }
 
 export default function FilterBuilder({
@@ -33,6 +34,7 @@ export default function FilterBuilder({
   initialFilters = [],
   categories,
   dropdownAlign = "left",
+  renderValue,
 }: FilterBuilderProps) {
   const [isOpen, setIsOpen] = useState(false);
   const [filters, setFilters] = useState<FilterState[]>([]);
@@ -168,6 +170,8 @@ export default function FilterBuilder({
     <div className="relative" ref={dropdownRef}>
       {/* Filter Button - Improved UI */}
       <button
+        type="button"
+        aria-expanded={isOpen}
         onClick={() => setIsOpen(!isOpen)}
         className={`flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-medium transition-all shadow-sm ${
           activeFilterCount > 0
@@ -247,6 +251,7 @@ export default function FilterBuilder({
                       onChange={(updated) => updateFilter(filter.id, updated)}
                       onRemove={() => removeFilter(filter.id)}
                       categories={categories}
+                      renderValue={renderValue}
                     />
                   ))
                 )}

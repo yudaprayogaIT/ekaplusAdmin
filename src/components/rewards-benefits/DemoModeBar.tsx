@@ -10,7 +10,8 @@ export default function DemoModeBar() {
   const pathname = usePathname() || "/";
   const [resetting, setResetting] = useState(false);
   const [asOf, setAsOf] = useState("");
-  const isRewardsRoute = [
+  const isPromoAdminRoute = pathname.replace(/\/$/, "") === "/promos";
+  const isRewardsRoute = !isPromoAdminRoute && [
     "/rewards-benefits",
     "/programs",
     "/promos",

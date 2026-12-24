@@ -8,9 +8,7 @@ import {
   FaCheckCircle,
   FaExclamationCircle,
   FaHistory,
-  FaSyncAlt,
   FaTimes,
-  FaTimesCircle,
 } from "react-icons/fa";
 import {
   API_CONFIG,
@@ -19,6 +17,12 @@ import {
   getResourceUrl,
 } from "@/config/api";
 import { useAuth } from "@/contexts/AuthContext";
+import { SagaActionButtons } from "@/components/customers/SagaActionButtons";
+import {
+  canResyncSaga,
+  executeSagaAction,
+  type SagaAction,
+} from "@/services/sagaService";
 import WorkflowActionBar from "@/components/workflow-actions/WorkflowActionBar";
 import WorkflowRejectNoteModal from "@/components/workflow-actions/WorkflowRejectNoteModal";
 import {
@@ -34,6 +38,30 @@ import type {
   CustomerChangeRequest,
   CustomerChangeRequestDetail,
 } from "./types";
+import { fetchEntityRows } from "./resources";
+
+interface DisplayDetail extends CustomerChangeRequestDetail {
+  oldDisplayValue?: string;
+  newDisplayValue?: string;
+}
+
+const MASTER_FIELDS = [
+  {
+    field: "gpid",
+    endpoint: API_CONFIG.ENDPOINTS.GROUP_PARENT,
+    nameField: "gp_name",
+  },
+  {
+    field: "gcid",
+    endpoint: API_CONFIG.ENDPOINTS.GROUP_CUSTOMER,
+    nameField: "gc_name",
+  },
+  {
+    field: "nbid",
+    endpoint: API_CONFIG.ENDPOINTS.NATIONAL_BRAND,
+    nameField: "nb_name",
+  },
+] as const;
 
 interface DetailApiRow {
   id: number;
@@ -466,6 +494,70 @@ function numericResourceId(value: unknown): number | null {
   return Number.isFinite(parsed) && parsed > 0 ? parsed : null;
 }
 
+async function resolveMasterDisplayValues(
+  details: CustomerChangeRequestDetail[],
+  token: string,
+): Promise<DisplayDetail[]> {
+  const namesByField = await Promise.all(
+    MASTER_FIELDS.map(async ({ field, endpoint, nameField }) => {
+      const ids = new Set<number>();
+      for (const detail of details) {
+        if (detail.fieldName.trim().toLowerCase() !== field) continue;
+        for (const value of [detail.oldValue, detail.newValue]) {
+          const id = numericResourceId(value);
+          if (id !== null) ids.add(id);
+        }
+      }
+
+      const rows = await fetchEntityRows<StructuredRecord>({
+        endpoint,
+        ids: [...ids],
+        fields: ["id", nameField],
+        token,
+      }).catch(() => []);
+      const names = new Map<number, string>();
+      for (const row of rows) {
+        const id = numericResourceId(row.id);
+        const name = row[nameField];
+        if (id !== null && typeof name === "string" && name.trim()) {
+          names.set(id, name.trim());
+        }
+      }
+      return { field, nameField, names };
+    }),
+  );
+
+  return details.map((detail) => {
+    const field = detail.fieldName.trim().toLowerCase();
+    const master = namesByField.find((entry) => entry.field === field);
+    if (!master) return detail;
+
+    const nameFor = (value: unknown): string => {
+      if (value === null || value === undefined || value === "") {
+        return "(kosong)";
+      }
+      const id = numericResourceId(value);
+      const name = id === null ? undefined : master.names.get(id);
+      if (name) return name;
+
+      const record = parseStructuredValue(value);
+      if (record && typeof record === "object" && master.nameField in record) {
+        const embeddedName = (record as StructuredRecord)[master.nameField];
+        if (typeof embeddedName === "string" && embeddedName.trim()) {
+          return embeddedName.trim();
+        }
+      }
+      return "Nama tidak tersedia";
+    };
+
+    return {
+      ...detail,
+      oldDisplayValue: nameFor(detail.oldValue),
+      newDisplayValue: nameFor(detail.newValue),
+    };
+  });
+}
+
 function statusTone(status: string): string {
   const normalized = status.toLowerCase();
   if (normalized.includes("reject") || normalized.includes("cancel")) {
@@ -491,7 +583,7 @@ export function CustomerChangeRequestDetailModal({
 }: Props) {
   const { token, hasRole } = useAuth();
   const canManageSaga = hasRole("administrator");
-  const [details, setDetails] = useState<CustomerChangeRequestDetail[]>([]);
+  const [details, setDetails] = useState<DisplayDetail[]>([]);
   const [activeItem, setActiveItem] = useState<CustomerChangeRequest | null>(
     item,
   );
@@ -510,9 +602,8 @@ export function CustomerChangeRequestDetailModal({
     message: string;
   } | null>(null);
   const [reloadKey, setReloadKey] = useState(0);
-  const [sagaAction, setSagaAction] = useState<"sync" | "rollback" | null>(
-    null,
-  );
+  const [sagaAction, setSagaAction] = useState<SagaAction | null>(null);
+  const itemId = item?.id;
 
   useEffect(() => {
     if (!item || !token) return;
@@ -520,7 +611,7 @@ export function CustomerChangeRequestDetailModal({
     const itemId = baseItem.id;
     let cancelled = false;
 
-    async function loadDetails() {
+    async function loadDetails(authToken: string) {
       setLoading(true);
       setError(null);
       setDetails([]);
@@ -534,7 +625,7 @@ export function CustomerChangeRequestDetailModal({
               },
             ),
             { method: "GET", cache: "no-store" },
-            token,
+            authToken,
           ),
           apiFetch(
             getQueryUrl(API_CONFIG.ENDPOINTS.CUSTOMER_CHANGE_REQUEST_DETAIL, {
@@ -543,7 +634,7 @@ export function CustomerChangeRequestDetailModal({
               order_by: [["idx", "asc"]],
             }),
             { method: "GET", cache: "no-store" },
-            token,
+            authToken,
           ),
         ]);
         if (!parentResponse.ok) {
@@ -564,6 +655,19 @@ export function CustomerChangeRequestDetailModal({
         const rows = Array.isArray(detailJson?.data)
           ? (detailJson.data as DetailApiRow[])
           : [];
+        if (cancelled) return;
+        const displayDetails = await resolveMasterDisplayValues(
+          rows.map((row) => ({
+            id: Number(row.id),
+            idx: Number(row.idx || 0),
+            fieldLabel: row.field_label || row.field_name || "Field",
+            fieldName: row.field_name || "-",
+            fieldType: row.field_type || "-",
+            oldValue: row.old_value,
+            newValue: row.new_value,
+          })),
+          authToken,
+        );
         if (!cancelled) {
           setActiveItem(
             parent
@@ -587,8 +691,14 @@ export function CustomerChangeRequestDetailModal({
                     parent.updated_by,
                     baseItem.updatedBy,
                   ),
-                  sagaStatus: parent.saga_status ?? baseItem.sagaStatus,
-                  syncSagaId: parent.sync_saga_id ?? baseItem.syncSagaId,
+                  sagaStatus:
+                    parent.saga_status === undefined
+                      ? baseItem.sagaStatus
+                      : parent.saga_status,
+                  syncSagaId:
+                    parent.sync_saga_id === undefined
+                      ? baseItem.syncSagaId
+                      : parent.sync_saga_id,
                   syncLastError:
                     parent.sync_last_error ?? baseItem.syncLastError,
                   syncLastRollbackError:
@@ -600,17 +710,7 @@ export function CustomerChangeRequestDetailModal({
           setActions(
             Array.isArray(parentJson?.action) ? parentJson.action : [],
           );
-          setDetails(
-            rows.map((row) => ({
-              id: Number(row.id),
-              idx: Number(row.idx || 0),
-              fieldLabel: row.field_label || row.field_name || "Field",
-              fieldName: row.field_name || "-",
-              fieldType: row.field_type || "-",
-              oldValue: row.old_value,
-              newValue: row.new_value,
-            })),
-          );
+          setDetails(displayDetails);
         }
       } catch (loadError) {
         if (!cancelled) {
@@ -627,20 +727,19 @@ export function CustomerChangeRequestDetailModal({
       }
     }
 
-    void loadDetails();
+    void loadDetails(token);
     return () => {
       cancelled = true;
     };
   }, [item, reloadKey, token]);
 
   useEffect(() => {
-    setActiveItem(item);
+    setActiveItem(null);
     setActions([]);
     setPendingRejectAction(null);
     setPendingManualApprovalAction(null);
-    setSagaAction(null);
     setActionResult(null);
-  }, [item]);
+  }, [itemId]);
 
   useEffect(() => {
     if (!item) return;
@@ -745,7 +844,7 @@ export function CustomerChangeRequestDetailModal({
     const manualValues = manualMasterValues(details);
     if (
       isApproveWorkflowAction(workflowAction) &&
-      isWaitingMarketing((activeItem || item)?.status || "") &&
+      isWaitingMarketing(displayedItem?.status || "") &&
       (manualValues.gpManual || manualValues.nbManual)
     ) {
       setPendingManualApprovalAction(workflowAction);
@@ -940,7 +1039,7 @@ export function CustomerChangeRequestDetailModal({
   async function handleManualMasterApproval(
     resolution: ManualMasterResolution,
   ) {
-    if (!pendingManualApprovalAction) return;
+    if (!pendingManualApprovalAction || !token) return;
     const currentIds = await resolveCurrentMasterIds();
     const replacements: Array<{
       manualField: "gp_manual" | "nb_manual";
@@ -972,6 +1071,10 @@ export function CustomerChangeRequestDetailModal({
       });
     }
 
+    const displayReplacements = await resolveMasterDisplayValues(
+      replacements.map(({ detail }) => detail),
+      token,
+    );
     setDetails((current) => {
       const removedFields = new Set(
         replacements.map((replacement) => replacement.manualField),
@@ -985,7 +1088,7 @@ export function CustomerChangeRequestDetailModal({
                 | "nb_manual",
             ),
         ),
-        ...replacements.map((replacement) => replacement.detail),
+        ...displayReplacements,
       ].sort((left, right) => left.idx - right.idx);
     });
     const action = pendingManualApprovalAction;
@@ -993,74 +1096,46 @@ export function CustomerChangeRequestDetailModal({
     await executeAction(action, { ...resolution });
   }
 
-  async function executeSagaAction(mode: "sync" | "rollback") {
-    if (!token || !displayedItem || !canManageSaga) return;
-    if (!displayedItem.syncSagaId) {
-      setActionResult({
-        type: "error",
-        message: "saga_id tidak tersedia pada customer change request.",
-      });
+  const displayedItem = activeItem?.id === itemId ? activeItem : item;
+  const sagaStatus = displayedItem?.sagaStatus;
+  const sagaId = displayedItem?.syncSagaId;
+  const sagaControlsDisabled = loading || executingActionId !== null;
+
+  async function handleSagaAction(action: SagaAction) {
+    if (
+      !token ||
+      !canManageSaga ||
+      !sagaId ||
+      sagaAction ||
+      sagaControlsDisabled
+    ) {
       return;
     }
+    if (action === "sync" && !canResyncSaga(sagaStatus)) return;
 
-    setSagaAction(mode);
+    const label = action === "sync" ? "Resync" : "Rollback";
+    setSagaAction(action);
     setActionResult(null);
     try {
-      const response = await apiFetch(
-        `${API_CONFIG.BASE_URL}/api/saga/${
-          mode === "sync" ? "recover" : "force-rollback"
-        }`,
-        {
-          method: "POST",
-          cache: "no-store",
-          body: JSON.stringify({
-            status: "Syncing",
-            saga_id: displayedItem.syncSagaId,
-          }),
-        },
-        token,
-      );
-      if (!response.ok) {
-        const body = await response.json().catch(() => null);
-        const serverMessage =
-          body &&
-          typeof body === "object" &&
-          "message" in body &&
-          typeof body.message === "string"
-            ? body.message
-            : "";
-        throw new Error(
-          `HTTP ${response.status}${serverMessage ? `: ${serverMessage}` : ""}`,
-        );
-      }
-
-      setActionResult({
-        type: "success",
-        message:
-          mode === "sync"
-            ? "Sinkronisasi Saga berhasil dipicu."
-            : "Force rollback Saga berhasil dipicu.",
-      });
+      await executeSagaAction(action, sagaId, token);
       setReloadKey((value) => value + 1);
       await onActionExecuted?.();
+      setActionResult({
+        type: "success",
+        message: `${label} Saga berhasil dipicu.`,
+      });
     } catch (sagaError) {
       setActionResult({
         type: "error",
         message:
           sagaError instanceof Error
             ? sagaError.message
-            : "Gagal menjalankan action Saga.",
+            : `Gagal menjalankan ${label} Saga.`,
       });
     } finally {
       setSagaAction(null);
     }
   }
-
-  const displayedItem = activeItem || item;
-  const normalizedSagaStatus = (displayedItem?.sagaStatus || "").toLowerCase();
-  const canShowSyncButton =
-    Boolean(displayedItem?.sagaStatus) && normalizedSagaStatus !== "completed";
-  const canShowRollbackButton = Boolean(displayedItem?.syncSagaId);
 
   return (
     <>
@@ -1108,57 +1183,14 @@ export function CustomerChangeRequestDetailModal({
                     </p>
                   </div>
                   <div className="flex flex-wrap items-center justify-end gap-2">
-                    {displayedItem?.sagaStatus ? (
-                      <span className="rounded-full border-2 border-blue-200 bg-white px-3 py-1.5 text-xs font-semibold text-blue-700">
-                        Saga: {displayedItem.sagaStatus}
-                      </span>
-                    ) : null}
-                    {canShowSyncButton ? (
-                      <button
-                        type="button"
-                        onClick={() => void executeSagaAction("sync")}
-                        disabled={!canManageSaga || sagaAction !== null}
-                        title={
-                          canManageSaga
-                            ? "Jalankan ulang sinkronisasi Saga"
-                            : "Hanya Administrator yang dapat menjalankan Saga"
-                        }
-                        className={`inline-flex items-center gap-2 rounded-full border-2 px-3 py-1.5 text-xs font-semibold transition ${
-                          canManageSaga
-                            ? "border-blue-200 bg-white text-blue-700 hover:bg-blue-50"
-                            : "cursor-not-allowed border-slate-200 bg-slate-100 text-slate-500"
-                        } disabled:opacity-60`}
-                      >
-                        <FaSyncAlt
-                          className={
-                            sagaAction === "sync" ? "animate-spin" : ""
-                          }
-                        />
-                        {sagaAction === "sync" ? "Syncing..." : "Resync"}
-                      </button>
-                    ) : null}
-                    {canShowRollbackButton ? (
-                      <button
-                        type="button"
-                        onClick={() => void executeSagaAction("rollback")}
-                        disabled={!canManageSaga || sagaAction !== null}
-                        title={
-                          canManageSaga
-                            ? "Force rollback Saga"
-                            : "Hanya Administrator yang dapat menjalankan Saga"
-                        }
-                        className={`inline-flex items-center gap-2 rounded-full border-2 px-3 py-1.5 text-xs font-semibold transition ${
-                          canManageSaga
-                            ? "border-rose-200 bg-white text-rose-700 hover:bg-rose-50"
-                            : "cursor-not-allowed border-slate-200 bg-slate-100 text-slate-500"
-                        } disabled:opacity-60`}
-                      >
-                        <FaTimesCircle />
-                        {sagaAction === "rollback"
-                          ? "Rolling back..."
-                          : "Rollback"}
-                      </button>
-                    ) : null}
+                    <SagaActionButtons
+                      sagaStatus={sagaStatus}
+                      sagaId={sagaId}
+                      canManage={canManageSaga}
+                      pendingAction={sagaAction}
+                      disabled={sagaControlsDisabled}
+                      onAction={(action) => void handleSagaAction(action)}
+                    />
                     <button
                       type="button"
                       onClick={onClose}
@@ -1294,7 +1326,8 @@ export function CustomerChangeRequestDetailModal({
                                 Nilai Lama
                               </p>
                               <pre className="whitespace-pre-wrap break-words font-sans text-sm text-gray-800">
-                                {displayValue(detail.oldValue)}
+                                {detail.oldDisplayValue ??
+                                  displayValue(detail.oldValue)}
                               </pre>
                             </div>
                             <div className="flex items-center justify-center px-2 py-1 text-gray-400">
@@ -1305,7 +1338,8 @@ export function CustomerChangeRequestDetailModal({
                                 Nilai Baru
                               </p>
                               <pre className="whitespace-pre-wrap break-words font-sans text-sm text-gray-800">
-                                {displayValue(detail.newValue)}
+                                {detail.newDisplayValue ??
+                                  displayValue(detail.newValue)}
                               </pre>
                             </div>
                           </div>
@@ -1348,7 +1382,7 @@ export function CustomerChangeRequestDetailModal({
                     <WorkflowActionBar
                       actions={actions}
                       loadingActionId={executingActionId}
-                      disabled={loading}
+                      disabled={loading || sagaAction !== null}
                       onActionClick={handleActionClick}
                     />
                   </section>
